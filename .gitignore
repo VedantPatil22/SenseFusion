@@ -1,0 +1,23 @@
+# Raw dataset and archives (large; never commit)
+data/
+*.zip
+
+# Regenerable caches derived from data/
+artifacts/cache/
+
+# Python / tooling
+.coverage
+htmlcov/
+.ruff_cache/
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Private planning material and submission handback
+reference/
+handback/

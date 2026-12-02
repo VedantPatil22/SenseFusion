@@ -1,0 +1,29 @@
+[project]
+name = "sensefusion"
+version = "0.1.0"
+description = "Missing-sensor intelligence for rotating machinery: observed vs inferred, with honest uncertainty."
+requires-python = ">=3.12,<3.13"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "data", "reference", "handback"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: several modules together, real data subset or the Streamlit app (auto-applied in tests/integration)",
+]
+
+[tool.coverage.run]
+source = ["sensefusion"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

@@ -1,0 +1,58 @@
+# Testing and debugging
+
+## How to run
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1        # lint + format + all tests + coverage
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -Fast  # unit tests only
+.venv\Scripts\python -m pytest tests\unit -q                       # one layer
+.venv\Scripts\python -m pytest -k splits -q                        # one topic
+```
+Always use `.venv\Scripts\python`. The global `python` on this machine is 3.15 and has different packages.
+
+## Layers
+| Layer | Folder | What it covers | Rules |
+|---|---|---|---|
+| **Unit** | `tests/unit` | One function at a time: feature maths, split logic, health checks, conformal quantile, decision rules | Never reads `data/`, no network, fast. Inputs are small arrays built in the test; temporary files only via `tmp_path` |
+| **Integration** | `tests/integration` | Modules together on the real data subset; the Streamlit app through `AppTest` | Auto-marked `integration`; data tests skip if `data/` is absent |
+| **Evaluation** | `python -m sensefusion.evaluate` | Model quality on held-out test recordings | Not a pass/fail test; produces `results/metrics.json` |
+
+Tests show the code does what the design says. They do **not** show the model is good; only the
+held-out evaluation does.
+
+### About synthetic signals in unit tests
+Unit tests build tiny signals in code (for example a 10 Hz sine with known RMS) to check maths against
+known answers. These arrays exist only inside the test, are never saved, and are never used for training,
+tuning, calibration or evaluation. All model results come from MaFaulDa recordings only.
+
+## Test-driven development (TDD)
+Every module is built in this loop:
+1. **Red:** write the test for the next behaviour and run it, so it fails for the expected reason.
+2. **Green:** write the smallest code that passes.
+3. **Refactor:** clean up with the tests still green; run `ruff`.
+
+Phase reports show the red run and the green run, so the order can be checked.
+
+## Required tests (guide §6) and where they live
+| Required test | File | Status |
+|---|---|---|
+| No recording in two splits | `tests/unit/test_splits.py`, `tests/integration/test_data_pipeline.py` | Phase 1 |
+| A modality's features unaffected by changing another | `tests/unit/test_features.py` | Phase 1 |
+| Classifier never receives inferred features | `tests/unit/test_models.py` | Phase 2-3 |
+| Hidden signal never reaches inference | `tests/unit/test_engine.py` | Phase 4 |
+| Conformal quantile on a small known example | `tests/unit/test_uncertainty.py` | Phase 4 |
+| No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py` | Phase 4 |
+| Faulty returned sensor does not update trust | `tests/unit/test_recovery.py` | Phase 4 |
+| Each page loads | `tests/integration/test_app.py` | Phase 5 |
+
+## Debugging guide
+| Symptom | Likely cause | How to check |
+|---|---|---|
+| `ModuleNotFoundError` | Wrong Python | `.venv\Scripts\python -c "import sys; print(sys.executable)"` |
+| Integration tests skipped | `data/` subset missing | `Test-Path data\subset_manifest.csv` |
+| Feature values look shifted by about 2.4% | Wrong sampling rate | `tests/integration/test_data_pipeline.py::test_sampling_rate_matches_tachometer` |
+| Accuracy suspiciously high | Leakage (same recording in two splits, or speed metadata used as a feature) | `pytest -k "split or leak"`; speed-only baseline in evaluation |
+| Feature cache out of date | Code changed after the cache was built | Delete `artifacts\cache` and rebuild |
+| Streamlit page error | Check the terminal running Streamlit | `.venv\Scripts\python -m streamlit run app.py --logger.level=debug` |
+| Slow replay | Feature extraction per window | Timing panel on Live Monitor; `python -m cProfile` on `engine.step` |
+
+Debug with a failing test first: reproduce the bug as a test, then fix it, so it cannot return.

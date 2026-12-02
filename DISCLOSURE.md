@@ -1,0 +1,42 @@
+# Disclosure
+
+This lists the significant third-party technologies, data, models and AI tools used in SenseFusion,
+as the SNH '26 rules require. It is updated at each phase.
+
+## Dataset
+| Item | Detail |
+|---|---|
+| Name | MaFaulDa (Machinery Fault Database), Federal University of Rio de Janeiro (UFRJ) |
+| Source | https://www02.smt.ufrj.br/~offshore/mfs/page_01.html (supplied by the participant; not provided by SpectoV) |
+| Licence / terms | **Not yet confirmed.** To be checked on the official page before any data, derived data or trained model is published |
+| Used | 196 of 1,951 recordings: 49 each of normal, imbalance, horizontal misalignment and vertical misalignment, spread across all severities and speeds. List: `data/subset_manifest.csv` (not committed) |
+| Not used | Bearing-fault recordings (overhang, underhang) |
+
+## Deviations from the build guide
+- **Sampling rate 51.2 kHz, not 50 kHz.** Measured: at 50 kHz the tachometer speed of every recording
+  reads 2.4% below the speed in its filename (= 50/51.2); at 51.2 kHz the median ratio over all 980
+  windows is 1.0002. Windows are 50,000 samples (0.98 s), 5 per recording.
+- **Split:** 26 train / 5 tuning / 9 calibration / 9 test whole recordings per class, instead of 60/10/15/15.
+  Reason: class-conditional conformal sets at 90% need at least 9 calibration recordings per class.
+  The normal class has only 49 recordings in the whole dataset. Each small split is also spread across
+  speed and severity, so that no class's test set is faster or slower than another's.
+- **Replay:** each 5-second recording is looped in the demo and labelled "looped", so that failure,
+  three clean windows and recovery fit in one recording. Looping makes the history-based estimate look
+  stronger than it would be on a real machine.
+
+## Libraries (Python 3.12)
+numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, scikit-learn 1.9.1, streamlit 1.68.0, plotly 7.2.0,
+joblib 1.6.0, pyarrow (Parquet cache and fast CSV parsing, installed with pandas). Development:
+pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6. Exact versions of everything: `requirements-lock.txt`.
+
+## Models
+No pretrained models are used. All models (random forests, isolation forests) are trained in this
+project on the data above.
+
+## AI tools
+- **Claude Code** (Anthropic, model Claude Opus 5.5), used for planning, code, tests and documentation
+  under the participant's direction. The participant reviews each phase.
+- Planning chat with Claude before the build (design document `SENSEFUSION_BUILD_GUIDE.md`).
+
+## Plugins
+None installed so far.
