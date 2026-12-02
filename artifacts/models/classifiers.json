@@ -1,0 +1,151 @@
+{
+  "seed": 42,
+  "train_recordings": 104,
+  "vibration": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.3
+    },
+    "cv_balanced_accuracy": 0.942,
+    "cv_scores": [
+      0.9337,
+      0.942,
+      0.9237,
+      0.9257,
+      0.9337,
+      0.94,
+      0.9257,
+      0.9257
+    ],
+    "n_features": 54,
+    "seconds": 17.4
+  },
+  "sound": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt"
+    },
+    "cv_balanced_accuracy": 0.601,
+    "cv_scores": [
+      0.601,
+      0.601,
+      0.5787,
+      0.5787,
+      0.5993,
+      0.5993,
+      0.5713,
+      0.5713
+    ],
+    "n_features": 8,
+    "seconds": 22.4
+  },
+  "speed": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": 10,
+      "min_samples_leaf": 4,
+      "max_features": "sqrt"
+    },
+    "cv_balanced_accuracy": 0.303,
+    "cv_scores": [
+      0.291,
+      0.291,
+      0.293,
+      0.293,
+      0.301,
+      0.301,
+      0.303,
+      0.303
+    ],
+    "n_features": 1,
+    "seconds": 23.4
+  },
+  "vibration+sound": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 4,
+      "max_features": "sqrt"
+    },
+    "cv_balanced_accuracy": 0.955,
+    "cv_scores": [
+      0.9497,
+      0.9503,
+      0.955,
+      0.9423,
+      0.9497,
+      0.9503,
+      0.955,
+      0.9423
+    ],
+    "n_features": 62,
+    "seconds": 17.5
+  },
+  "vibration+speed": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.3
+    },
+    "cv_balanced_accuracy": 0.9377,
+    "cv_scores": [
+      0.9277,
+      0.9377,
+      0.9237,
+      0.9157,
+      0.9277,
+      0.9377,
+      0.9237,
+      0.9157
+    ],
+    "n_features": 55,
+    "seconds": 16.9
+  },
+  "sound+speed": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 4,
+      "max_features": "sqrt"
+    },
+    "cv_balanced_accuracy": 0.5853,
+    "cv_scores": [
+      0.575,
+      0.563,
+      0.5853,
+      0.5613,
+      0.565,
+      0.569,
+      0.5833,
+      0.5573
+    ],
+    "n_features": 9,
+    "seconds": 20.3
+  },
+  "vibration+sound+speed": {
+    "params": {
+      "n_estimators": 300,
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "max_features": 0.3
+    },
+    "cv_balanced_accuracy": 0.9463,
+    "cv_scores": [
+      0.9373,
+      0.9463,
+      0.9457,
+      0.9463,
+      0.937,
+      0.9443,
+      0.9437,
+      0.9463
+    ],
+    "n_features": 63,
+    "seconds": 17.0
+  }
+}

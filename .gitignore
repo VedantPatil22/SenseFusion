@@ -5,6 +5,10 @@ data/
 # Regenerable caches derived from data/
 artifacts/cache/
 
+# Trained model binaries: derived from MaFaulDa (licence unconfirmed) and loaded with pickle.
+# Their manifest.json (hashes) IS committed. SECURITY_REVIEW S3, S4.
+artifacts/models/*.joblib
+
 # Python / tooling
 .coverage
 htmlcov/

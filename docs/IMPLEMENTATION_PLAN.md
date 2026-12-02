@@ -26,13 +26,23 @@ Findings: sampling rate is **51.2 kHz** (not 50 kHz); splits now also balanced b
 7. Tests: split counts, no overlap, determinism, severity spread; feature maths on known signals; modality
    independence; real-data sampling-rate check; feature table has no NaN and no metadata leakage
 
-## Phase 2: classifiers and baselines (M1)
-1. Train 7 random forests (one per non-empty sensor combination) on train windows; tune a few
-   hyperparameters on tuning recordings only
-2. Baselines: zero-fill and mean-fill with the 3-sensor model; speed-only classifier (leak check)
-3. Artifact manifest with SHA-256 (SECURITY_REVIEW S3)
-4. Tests: classifier rejects anything that is not observed features; fit functions never see test
-   recordings (S6); models reload identically
+## Phase 2: classifiers and baselines ✅ (M1)
+Result (tuning split, 20 recordings / 100 windows, chance 0.25): any combination with vibration 0.90
+balanced accuracy; sound 0.64; sound+speed 0.54; speed alone 0.25 (no speed leak). The per-combination
+model beats zero-fill by 0.13 to 0.39 in 4 of 6 cases and ties in 2 (only speed missing; only speed
+left). It beats mean-fill only when vibration is missing (sound 0.64 vs 0.25, sound+speed 0.54 vs 0.25);
+with vibration present, mean-fill ties it. All 3-sensor errors are 2 whole recordings at about 12 Hz.
+
+1. `python -m sensefusion.train`: 7 random forests (one per non-empty sensor combination) on train
+   windows; hyperparameters chosen by **grouped 5-fold cross-validation inside train** (grouped by
+   recording). Changed from "tune on tuning recordings": 5 per class is too few to choose
+   hyperparameters without overfitting them; the tuning split stays an untouched check.
+2. `python -m sensefusion.evaluate`: per-combination scores and zero-fill / mean-fill baselines on
+   tuning; test split locked
+3. Artifact manifest with SHA-256 and feature-code fingerprint, checked before every load; model
+   binaries kept out of git (SECURITY_REVIEW S3, S4)
+4. Tests: classifier rejects inferred features; fit refuses non-train rows (S6); only modality
+   columns used (S19); models reload identically and from a fresh process
 
 ## Phase 3: failures, health, reconstruction (M1 part)
 1. Failure injector: Disconnect and Noise (M1); Stuck and Packet loss (M2)

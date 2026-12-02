@@ -35,9 +35,10 @@ Phase reports show the red run and the green run, so the order can be checked.
 ## Required tests (guide §6) and where they live
 | Required test | File | Status |
 |---|---|---|
-| No recording in two splits | `tests/unit/test_splits.py`, `tests/integration/test_data_pipeline.py` | Phase 1 |
-| A modality's features unaffected by changing another | `tests/unit/test_features.py` | Phase 1 |
-| Classifier never receives inferred features | `tests/unit/test_models.py` | Phase 2-3 |
+| No recording in two splits | `tests/unit/test_data.py`, `tests/integration/test_data_pipeline.py` | ✅ Phase 1 |
+| A modality's features unaffected by changing another | `tests/unit/test_features.py` | ✅ Phase 1 |
+| Classifier never receives inferred features | `tests/unit/test_models.py::test_classifier_rejects_inferred_features` | ✅ Phase 2 |
+| Fitting only on train recordings | `tests/unit/test_models.py`, `tests/integration/test_trained_models.py` | ✅ Phase 2 |
 | Hidden signal never reaches inference | `tests/unit/test_engine.py` | Phase 4 |
 | Conformal quantile on a small known example | `tests/unit/test_uncertainty.py` | Phase 4 |
 | No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py` | Phase 4 |
@@ -51,6 +52,8 @@ Phase reports show the red run and the green run, so the order can be checked.
 | Integration tests skipped | `data/` subset missing | `Test-Path data\subset_manifest.csv` |
 | Feature values look shifted by about 2.4% | Wrong sampling rate | `tests/integration/test_data_pipeline.py::test_sampling_rate_matches_tachometer` |
 | Accuracy suspiciously high | Leakage (same recording in two splits, or speed metadata used as a feature) | `pytest -k "split or leak"`; speed-only baseline in evaluation |
+| `Can't get attribute 'FaultClassifier' on <module '__main__'>` | Models were saved by running `python -m sensefusion.models` | Train only with `python -m sensefusion.train`; `tests/integration/test_trained_models.py` catches it |
+| Integration model tests skipped | Models not trained yet | `.venv\Scripts\python -m sensefusion.train` |
 | Feature cache out of date | Code changed after the cache was built | Delete `artifacts\cache` and rebuild |
 | Streamlit page error | Check the terminal running Streamlit | `.venv\Scripts\python -m streamlit run app.py --logger.level=debug` |
 | Slow replay | Feature extraction per window | Timing panel on Live Monitor; `python -m cProfile` on `engine.step` |

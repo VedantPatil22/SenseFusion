@@ -1,0 +1,279 @@
+{
+  "split": "tuning",
+  "recordings": 20,
+  "windows": 100,
+  "chance_balanced_accuracy": 0.25,
+  "per_combination": {
+    "vibration": {
+      "balanced_accuracy": 0.8999999999999999,
+      "macro_f1": 0.9027777777777778,
+      "windows": 100,
+      "confusion": [
+        [
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          20,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          20
+        ]
+      ]
+    },
+    "sound": {
+      "balanced_accuracy": 0.6400000000000001,
+      "macro_f1": 0.6453008899599413,
+      "windows": 100,
+      "confusion": [
+        [
+          17,
+          6,
+          1,
+          1
+        ],
+        [
+          5,
+          10,
+          10,
+          0
+        ],
+        [
+          0,
+          6,
+          19,
+          0
+        ],
+        [
+          0,
+          1,
+          6,
+          18
+        ]
+      ]
+    },
+    "speed": {
+      "balanced_accuracy": 0.25,
+      "macro_f1": 0.21915181592600946,
+      "windows": 100,
+      "confusion": [
+        [
+          5,
+          0,
+          13,
+          7
+        ],
+        [
+          10,
+          0,
+          5,
+          10
+        ],
+        [
+          10,
+          1,
+          12,
+          2
+        ],
+        [
+          5,
+          5,
+          7,
+          8
+        ]
+      ]
+    },
+    "vibration+sound": {
+      "balanced_accuracy": 0.8999999999999999,
+      "macro_f1": 0.9027777777777778,
+      "windows": 100,
+      "confusion": [
+        [
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          20,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          20
+        ]
+      ]
+    },
+    "vibration+speed": {
+      "balanced_accuracy": 0.8999999999999999,
+      "macro_f1": 0.9027777777777778,
+      "windows": 100,
+      "confusion": [
+        [
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          20,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          20
+        ]
+      ]
+    },
+    "sound+speed": {
+      "balanced_accuracy": 0.54,
+      "macro_f1": 0.5510021290095366,
+      "windows": 100,
+      "confusion": [
+        [
+          13,
+          10,
+          1,
+          1
+        ],
+        [
+          5,
+          10,
+          10,
+          0
+        ],
+        [
+          0,
+          6,
+          19,
+          0
+        ],
+        [
+          0,
+          7,
+          6,
+          12
+        ]
+      ]
+    },
+    "vibration+sound+speed": {
+      "balanced_accuracy": 0.8999999999999999,
+      "macro_f1": 0.9027777777777778,
+      "windows": 100,
+      "confusion": [
+        [
+          25,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          25,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          20,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          20
+        ]
+      ]
+    }
+  },
+  "baselines": {
+    "vibration": {
+      "missing": [
+        "sound",
+        "speed"
+      ],
+      "zero_fill": 0.76,
+      "mean_fill": 0.8999999999999999,
+      "remaining_sensors_model": 0.8999999999999999
+    },
+    "sound": {
+      "missing": [
+        "vibration",
+        "speed"
+      ],
+      "zero_fill": 0.25,
+      "mean_fill": 0.25,
+      "remaining_sensors_model": 0.6400000000000001
+    },
+    "speed": {
+      "missing": [
+        "vibration",
+        "sound"
+      ],
+      "zero_fill": 0.25,
+      "mean_fill": 0.25,
+      "remaining_sensors_model": 0.25
+    },
+    "vibration+sound": {
+      "missing": [
+        "speed"
+      ],
+      "zero_fill": 0.8999999999999999,
+      "mean_fill": 0.8999999999999999,
+      "remaining_sensors_model": 0.8999999999999999
+    },
+    "vibration+speed": {
+      "missing": [
+        "sound"
+      ],
+      "zero_fill": 0.77,
+      "mean_fill": 0.8999999999999999,
+      "remaining_sensors_model": 0.8999999999999999
+    },
+    "sound+speed": {
+      "missing": [
+        "vibration"
+      ],
+      "zero_fill": 0.25,
+      "mean_fill": 0.25,
+      "remaining_sensors_model": 0.54
+    }
+  },
+  "speed_only_balanced_accuracy": 0.25
+}
