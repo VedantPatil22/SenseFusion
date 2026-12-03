@@ -35,7 +35,8 @@ and tests enforce this (see the internal API below).
 | `models.py` | 7 random-forest classifiers, one per sensor combination; grouped-CV hyperparameters; save and load | 2 |
 | `train.py` | Command line: `python -m sensefusion.train [--only classifiers health reconstruct]` | 2-3 |
 | `reconstruct.py` | Cross-sensor regressors (9) and history estimator; estimator choice on tuning data | 3 / M2 |
-| `uncertainty.py` | Split-conformal ranges and class-conditional fault sets | 4 |
+| `uncertainty.py` | Split-conformal ranges and class-conditional fault sets; `fit_calibration` | 4 |
+| `consistency.py` | Cross-sensor consistency check: single-source judges, informative judges only, single-fault rule | 4 |
 | `decision.py` | Decision rules, evidence level, next action, suggested sensor | 4 |
 | `recovery.py` | Clean-window counter, estimate vs actual, trust and range update | 4 |
 | `engine.py` | One object that runs a window through the whole pipeline | 4 |

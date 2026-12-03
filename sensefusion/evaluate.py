@@ -12,14 +12,18 @@ Baselines (guide 5):
 Phase 3 adds sensor-failure detection rates and reconstruction error, both on the calibration
 split, which the health thresholds and the Unknown-feature choice never saw.
 
-Run `python -m sensefusion.evaluate [--what classify health reconstruct]` after
-`python -m sensefusion.train`.
+Phase 4 adds fault-set and feature-range coverage (tuning) and the consistency check (calibration
+windows not used to build the ranges).
+
+Run after `python -m sensefusion.train`:
+    python -m sensefusion.evaluate [--what classify health reconstruct uncertainty consistency]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from collections.abc import Sequence
 from typing import Literal
 
@@ -27,7 +31,17 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score
 
-from sensefusion import artifacts, config, data, dataset, features, health, models, train
+from sensefusion import (
+    artifacts,
+    config,
+    data,
+    dataset,
+    features,
+    health,
+    models,
+    train,
+    uncertainty,
+)
 from sensefusion.failures import Failure, FailureKind, inject
 from sensefusion.types import SensorStatus
 
@@ -204,14 +218,131 @@ def reconstruction_report(bank: dict, table: pd.DataFrame, split: str = "calibra
     return out
 
 
+UNCERTAINTY_REPORT = config.RESULTS_DIR / "uncertainty_metrics.json"
+CONSISTENCY_REPORT = config.RESULTS_DIR / "consistency_metrics.json"
+
+
+def uncertainty_report(table, classifiers, estimators, calib, split: str = "tuning") -> dict:
+    """Fault-set and feature-range behaviour on a split the calibration never saw (tuning)."""
+    check_split_allowed(split)
+    rows = table[table["split"] == split]
+    train_rows = table[table["split"] == "train"]
+    y = rows["class"].to_numpy()
+    out = {
+        "split": split,
+        "recordings": int(rows["path"].nunique()),
+        "windows": len(rows),
+        "level": calib.level,
+        "fault_sets": {},
+        "ranges": {},
+    }
+    for combo, clf in classifiers.items():
+        proba = clf.predict_proba_table(rows)
+        sets = [
+            uncertainty.fault_set(proba.loc[i].to_dict(), calib.class_thresholds[combo])
+            for i in rows.index
+        ]
+        single = np.array([len(s) == 1 for s in sets])
+        hit = np.array([c in s for c, s in zip(y, sets, strict=True)])
+        called = np.array([s[0] if len(s) == 1 else "" for s in sets])
+        out["fault_sets"][models.combo_name(combo)] = {
+            "coverage": round(float(hit.mean()), 4),
+            "single_correct": round(float((single & hit).mean()), 4),
+            "single_wrong": round(float((single & ~hit).mean()), 4),  # confident-wrong
+            "refused": round(float((~single).mean()), 4),
+            "mean_set_size": round(float(np.mean([len(s) for s in sets])), 3),
+            "missed_faults": int(((y != "normal") & (called == "normal")).sum()),
+            "false_alarms": int(((y == "normal") & single & (called != "normal")).sum()),
+        }
+    for key, est in estimators.items():
+        half = calib.half_widths(key)
+        known = [
+            f for f in est.output_names if f not in est.unknown_features and math.isfinite(half[f])
+        ]
+        if not known:
+            continue
+        pred = est.predict_table(rows)[known]
+        truth = rows[known]
+        hw = pd.Series({f: half[f] for f in known})
+        inside = (pred - truth).abs().le(hw, axis=1)
+        width = (2 * hw / train_rows[known].std().replace(0, np.nan)).mean()
+        out["ranges"][f"{key[0]}<-{'+'.join(key[1])}"] = {
+            "coverage": round(float(inside.to_numpy().mean()), 4),
+            "worst_feature_coverage": round(float(inside.mean().min()), 4),
+            "mean_width_in_train_std": round(float(width), 3),
+            "features": len(known),
+        }
+    return out
+
+
+def consistency_report(eng, splits: pd.DataFrame, calib) -> dict:
+    """Engine-level check on calibration windows **not** used to build the ranges: false alarms on
+    clean data, and how often a noisy microphone is now excluded (SECURITY_REVIEW S24)."""
+    rng = np.random.default_rng(config.RANDOM_SEED)
+    paths = sorted(splits.loc[splits["split"] == "calibration", "path"])
+    scenarios = {
+        "clean": None,
+        "sound_noise_mild_0.3": Failure(FailureKind.NOISE, 0.3),
+        "sound_noise_medium_1.0": Failure(FailureKind.NOISE, 1.0),
+        "sound_noise_strong_3.0": Failure(FailureKind.NOISE, 3.0),
+    }
+    tally = {
+        s: {
+            "windows": 0,
+            "sound_excluded": 0,
+            "by_consistency": 0,
+            "any_demoted": 0,
+            "other_sensor_wrongly_demoted": 0,
+        }
+        for s in scenarios
+    }
+    for path in paths:
+        wins = data.windows(data.load_recording(config.DATA_DIR / path))
+        for w, window in enumerate(wins):
+            if w == calib.window_choice.get(path):
+                continue  # used to build the ranges
+            base = {
+                m: window[:, [config.COLUMNS.index(c) for c in cols]].copy()
+                for m, cols in config.MODALITIES.items()
+            }
+            for name, failure in scenarios.items():
+                signals = dict(base)
+                if failure is not None:
+                    signals["sound"] = inject(base["sound"], failure, rng)
+                eng.reset()
+                r = eng.step(signals)
+                t = tally[name]
+                t["windows"] += 1
+                t["sound_excluded"] += "sound" not in r.usable
+                t["by_consistency"] += any("inconsistent" in x for x in r.reasons["sound"])
+                t["any_demoted"] += any(
+                    "inconsistent" in x for m in config.MODALITIES for x in r.reasons[m]
+                )
+                t["other_sensor_wrongly_demoted"] += any(
+                    "inconsistent" in x
+                    for m in config.MODALITIES
+                    if m != "sound"
+                    for x in r.reasons[m]
+                )
+    rates = {
+        s: {k: (round(v / t["windows"], 4) if k != "windows" else v) for k, v in t.items()}
+        for s, t in tally.items()
+    }
+    return {
+        "split": "calibration (windows not used for ranges)",
+        "recordings": len(paths),
+        "rates": rates,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", default="tuning")
     parser.add_argument(
         "--what",
         nargs="+",
-        choices=("classify", "health", "reconstruct"),
-        default=["classify", "health", "reconstruct"],
+        choices=("classify", "health", "reconstruct", "uncertainty", "consistency"),
+        default=["classify", "health", "reconstruct", "uncertainty", "consistency"],
     )
     args = parser.parse_args()
     check_split_allowed(args.split)
@@ -249,6 +380,52 @@ def main() -> None:
                 else (f"{r['normalised_mae_training_average']:.3f}")
             )
             print(f"{name:32s} {model:>7s} {avg:>7s} {r['unknown_features']:>4d}/{r['features']}")
+
+    if "uncertainty" in args.what:
+        calib = artifacts.load_artifact(train.CALIBRATION_FILE)
+        rep = uncertainty_report(
+            table,
+            models.load_classifiers(),
+            artifacts.load_artifact(train.RECONSTRUCT_FILE),
+            calib,
+        )
+        UNCERTAINTY_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print(
+            f"\nfault sets on {rep['split']} ({rep['recordings']} recordings, "
+            f"{rep['windows']} windows), target level {rep['level']}"
+        )
+        print(
+            f"{'sensors':24s} {'cover':>6s} {'right':>6s} {'wrong':>6s} {'refuse':>6s} "
+            f"{'size':>5s} {'missed':>6s} {'f.alarm':>7s}"
+        )
+        for name, r in rep["fault_sets"].items():
+            print(
+                f"{name:24s} {r['coverage']:6.3f} {r['single_correct']:6.3f} "
+                f"{r['single_wrong']:6.3f} {r['refused']:6.3f} {r['mean_set_size']:5.2f} "
+                f"{r['missed_faults']:6d} {r['false_alarms']:7d}"
+            )
+        print(f"\nfeature ranges on {rep['split']}: share of true values inside the range")
+        for name, r in rep["ranges"].items():
+            print(
+                f"{name:32s} coverage {r['coverage']:.3f} (worst feature "
+                f"{r['worst_feature_coverage']:.3f}), width {r['mean_width_in_train_std']:.2f} "
+                f"train std, {r['features']} features"
+            )
+
+    if "consistency" in args.what:
+        from sensefusion import engine
+
+        eng = engine.Engine.load()
+        rep = consistency_report(eng, data.load_splits(), eng.calibration)
+        CONSISTENCY_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print(f"\nconsistency check, {rep['split']}, {rep['recordings']} recordings")
+        for name, r in rep["rates"].items():
+            print(
+                f"{name:24s} sound excluded {r['sound_excluded']:.3f} "
+                f"(by consistency {r['by_consistency']:.3f}); "
+                f"healthy vibration/speed wrongly demoted "
+                f"{r['other_sensor_wrongly_demoted']:.3f}  [{r['windows']} windows]"
+            )
 
     if "classify" not in args.what:
         return

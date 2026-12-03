@@ -1,0 +1,127 @@
+{
+  "split": "tuning",
+  "recordings": 20,
+  "windows": 100,
+  "level": 0.9,
+  "fault_sets": {
+    "vibration": {
+      "coverage": 0.86,
+      "single_correct": 0.86,
+      "single_wrong": 0.12,
+      "refused": 0.02,
+      "mean_set_size": 1.0,
+      "missed_faults": 3,
+      "false_alarms": 0
+    },
+    "sound": {
+      "coverage": 0.78,
+      "single_correct": 0.1,
+      "single_wrong": 0.05,
+      "refused": 0.85,
+      "mean_set_size": 2.15,
+      "missed_faults": 0,
+      "false_alarms": 5
+    },
+    "speed": {
+      "coverage": 0.81,
+      "single_correct": 0.0,
+      "single_wrong": 0.0,
+      "refused": 1.0,
+      "mean_set_size": 3.42,
+      "missed_faults": 0,
+      "false_alarms": 0
+    },
+    "vibration+sound": {
+      "coverage": 0.86,
+      "single_correct": 0.86,
+      "single_wrong": 0.14,
+      "refused": 0.0,
+      "mean_set_size": 1.0,
+      "missed_faults": 4,
+      "false_alarms": 0
+    },
+    "vibration+speed": {
+      "coverage": 0.86,
+      "single_correct": 0.86,
+      "single_wrong": 0.1,
+      "refused": 0.04,
+      "mean_set_size": 0.96,
+      "missed_faults": 0,
+      "false_alarms": 0
+    },
+    "sound+speed": {
+      "coverage": 0.81,
+      "single_correct": 0.12,
+      "single_wrong": 0.0,
+      "refused": 0.88,
+      "mean_set_size": 2.26,
+      "missed_faults": 0,
+      "false_alarms": 0
+    },
+    "vibration+sound+speed": {
+      "coverage": 0.86,
+      "single_correct": 0.86,
+      "single_wrong": 0.05,
+      "refused": 0.09,
+      "mean_set_size": 0.91,
+      "missed_faults": 0,
+      "false_alarms": 0
+    }
+  },
+  "ranges": {
+    "vibration<-sound": {
+      "coverage": 0.8852,
+      "worst_feature_coverage": 0.67,
+      "mean_width_in_train_std": 2.669,
+      "features": 52
+    },
+    "vibration<-speed": {
+      "coverage": 0.9429,
+      "worst_feature_coverage": 0.84,
+      "mean_width_in_train_std": 4.299,
+      "features": 34
+    },
+    "vibration<-sound+speed": {
+      "coverage": 0.8898,
+      "worst_feature_coverage": 0.7,
+      "mean_width_in_train_std": 2.607,
+      "features": 52
+    },
+    "sound<-vibration": {
+      "coverage": 0.9287,
+      "worst_feature_coverage": 0.83,
+      "mean_width_in_train_std": 1.981,
+      "features": 8
+    },
+    "sound<-speed": {
+      "coverage": 0.93,
+      "worst_feature_coverage": 0.9,
+      "mean_width_in_train_std": 4.716,
+      "features": 5
+    },
+    "sound<-vibration+speed": {
+      "coverage": 0.9386,
+      "worst_feature_coverage": 0.84,
+      "mean_width_in_train_std": 2.023,
+      "features": 7
+    },
+    "speed<-vibration": {
+      "coverage": 0.86,
+      "worst_feature_coverage": 0.86,
+      "mean_width_in_train_std": 0.549,
+      "features": 1
+    },
+    "speed<-sound": {
+      "coverage": 0.92,
+      "worst_feature_coverage": 0.92,
+      "mean_width_in_train_std": 0.384,
+      "features": 1
+    },
+    "speed<-vibration+sound": {
+      "coverage": 0.86,
+      "worst_feature_coverage": 0.86,
+      "mean_width_in_train_std": 0.357,
+      "features": 1
+    }
+  }
+}
