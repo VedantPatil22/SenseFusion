@@ -39,6 +39,9 @@ Phase reports show the red run and the green run, so the order can be checked.
 | A modality's features unaffected by changing another | `tests/unit/test_features.py` | ✅ Phase 1 |
 | Classifier never receives inferred features | `tests/unit/test_models.py::test_classifier_rejects_inferred_features` | ✅ Phase 2 |
 | Fitting only on train recordings | `tests/unit/test_models.py`, `tests/integration/test_trained_models.py` | ✅ Phase 2 |
+| Detection is never told which failure was injected | `tests/unit/test_health.py::test_detector_is_never_told_which_failure_was_injected` | ✅ Phase 3 |
+| Degraded sensors are excluded from inference | `tests/unit/test_health.py::test_some_lost_packets_degrade_the_sensor` | ✅ Phase 3 |
+| Estimates are labelled Inferred; estimators refuse inferred inputs | `tests/unit/test_reconstruct.py` | ✅ Phase 3 |
 | Hidden signal never reaches inference | `tests/unit/test_engine.py` | Phase 4 |
 | Conformal quantile on a small known example | `tests/unit/test_uncertainty.py` | Phase 4 |
 | No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py` | Phase 4 |

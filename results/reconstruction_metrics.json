@@ -1,0 +1,60 @@
+{
+  "split": "calibration",
+  "recordings": 36,
+  "estimators": {
+    "vibration<-sound": {
+      "normalised_mae_estimator": 0.5249,
+      "normalised_mae_training_average": 0.7842,
+      "features": 54,
+      "unknown_features": 2
+    },
+    "vibration<-speed": {
+      "normalised_mae_estimator": 0.7363,
+      "normalised_mae_training_average": 0.8159,
+      "features": 54,
+      "unknown_features": 20
+    },
+    "vibration<-sound+speed": {
+      "normalised_mae_estimator": 0.5156,
+      "normalised_mae_training_average": 0.7842,
+      "features": 54,
+      "unknown_features": 2
+    },
+    "sound<-vibration": {
+      "normalised_mae_estimator": 0.3002,
+      "normalised_mae_training_average": 0.6831,
+      "features": 8,
+      "unknown_features": 0
+    },
+    "sound<-speed": {
+      "normalised_mae_estimator": 0.7245,
+      "normalised_mae_training_average": 0.7599,
+      "features": 8,
+      "unknown_features": 3
+    },
+    "sound<-vibration+speed": {
+      "normalised_mae_estimator": 0.2867,
+      "normalised_mae_training_average": 0.7079,
+      "features": 8,
+      "unknown_features": 1
+    },
+    "speed<-vibration": {
+      "normalised_mae_estimator": 0.0999,
+      "normalised_mae_training_average": 0.8856,
+      "features": 1,
+      "unknown_features": 0
+    },
+    "speed<-sound": {
+      "normalised_mae_estimator": 0.1378,
+      "normalised_mae_training_average": 0.8856,
+      "features": 1,
+      "unknown_features": 0
+    },
+    "speed<-vibration+sound": {
+      "normalised_mae_estimator": 0.0723,
+      "normalised_mae_training_average": 0.8856,
+      "features": 1,
+      "unknown_features": 0
+    }
+  }
+}

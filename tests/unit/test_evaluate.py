@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sensefusion import config, evaluate, features, models
+from sensefusion import config, evaluate, features, models, reconstruct
 
 
 def _frame() -> pd.DataFrame:
@@ -81,6 +81,21 @@ def test_evaluate_split_reports_every_combination_and_baseline():
         assert {"zero_fill", "mean_fill", "remaining_sensors_model"} <= set(b)
     with pytest.raises(PermissionError):
         evaluate.evaluate_split(table, bank, "test")
+
+
+def test_reconstruction_report_compares_with_training_average():
+    table = pd.concat(
+        [_split_table("train", 0), _split_table("calibration", 1), _split_table("tuning", 2)],
+        ignore_index=True,
+    )
+    est = reconstruct.CrossSensorEstimator("sound", ("vibration",), {"n_estimators": 10})
+    est.fit(table[table["split"] == "train"]).assess(table[table["split"] == "tuning"])
+    rep = evaluate.reconstruction_report({("sound", ("vibration",)): est}, table)
+    entry = rep["estimators"]["sound<-vibration"]
+    assert rep["split"] == "calibration"
+    assert entry["normalised_mae_estimator"] < entry["normalised_mae_training_average"]
+    with pytest.raises(PermissionError):
+        evaluate.reconstruction_report({}, table, split="test")
 
 
 def test_evaluation_refuses_the_test_split():

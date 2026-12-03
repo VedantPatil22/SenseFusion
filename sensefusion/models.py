@@ -11,22 +11,19 @@ would store the class under the wrong module name and the saved models could not
 
 from __future__ import annotations
 
-import hashlib
 import itertools
-import json
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import StratifiedGroupKFold
 
-from sensefusion import config, dataset, features
+from sensefusion import artifacts, config, features
 from sensefusion.types import ObservedFeatures
 
 Combo = tuple[str, ...]
@@ -151,58 +148,14 @@ def select_params(
     return dict(grid[int(np.argmax(scores))]), scores
 
 
-class ArtifactIntegrityError(RuntimeError):
-    """A model file is missing its manifest, was modified, or was built from other feature code."""
-
-
-def manifest_path(path: Path) -> Path:
-    return path.with_name("manifest.json")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def save_classifiers(bank: Mapping[Combo, FaultClassifier], path: Path = CLASSIFIERS_FILE) -> None:
-    """Save the bank and record its SHA-256 and the feature-code fingerprint in manifest.json.
-
-    The manifest is small and committed to git; the binary is not (SECURITY_REVIEW S3, S4).
-    """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(dict(bank), path)
-    mpath = manifest_path(path)
-    manifest = json.loads(mpath.read_text(encoding="utf-8")) if mpath.exists() else {"files": {}}
-    manifest["feature_fingerprint"] = dataset.code_fingerprint()
-    manifest["files"][path.name] = {"sha256": _sha256(path), "bytes": path.stat().st_size}
-    mpath.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    """Save the bank; its hash goes into manifest.json (SECURITY_REVIEW S3, S4)."""
+    artifacts.save_artifact(dict(bank), path)
 
 
 def load_classifiers(path: Path = CLASSIFIERS_FILE) -> dict[Combo, FaultClassifier]:
-    """Load the classifier bank only after checking it against manifest.json.
-
-    joblib (pickle) runs code while loading, so an unchecked file is a code-execution risk
-    (SECURITY_REVIEW S3). This check stops swapped, corrupted or stale files. It does not stop
-    someone who can rewrite both the binary and the manifest; the committed manifest in git is the
-    reference for that.
-    """
-    mpath = manifest_path(path)
-    if not mpath.exists():
-        raise ArtifactIntegrityError(f"no manifest next to {path.name}; refusing to load")
-    manifest = json.loads(mpath.read_text(encoding="utf-8"))
-    entry = manifest.get("files", {}).get(path.name)
-    if entry is None:
-        raise ArtifactIntegrityError(f"{path.name} is not listed in the manifest")
-    if _sha256(path) != entry["sha256"]:
-        raise ArtifactIntegrityError(f"{path.name}: hash does not match the manifest")
-    if manifest.get("feature_fingerprint") != dataset.code_fingerprint():
-        raise ArtifactIntegrityError(
-            "models were built with different feature code; retrain: python -m sensefusion.train"
-        )
-    return joblib.load(path)
+    """Load the bank only after the manifest check in `artifacts.load_artifact`."""
+    return artifacts.load_artifact(path)
 
 
 def train_all(table: pd.DataFrame, seed: int = config.RANDOM_SEED) -> tuple[dict, dict]:

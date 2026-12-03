@@ -24,6 +24,11 @@ as the SNH '26 rules require. It is updated at each phase.
   three clean windows and recovery fit in one recording. Looping makes the history-based estimate look
   stronger than it would be on a real machine.
 
+- **Extra failure type "Replay"** (not in the guide): replays an earlier healthy window. It is used to
+  test the replay-spoofing check (docs/SECURITY_REVIEW.md S2).
+- **Sensor failures are simulated.** All failures shown are injected by software into recorded lab data;
+  none are real sensor faults.
+
 ## Libraries (Python 3.12)
 numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, scikit-learn 1.9.1, streamlit 1.68.0, plotly 7.2.0,
 joblib 1.6.0, pyarrow (Parquet cache and fast CSV parsing, installed with pandas). Development:

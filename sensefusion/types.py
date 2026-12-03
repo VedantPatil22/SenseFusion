@@ -18,6 +18,26 @@ class Provenance(Enum):
     UNKNOWN = "Unknown"
 
 
+class SensorStatus(Enum):
+    OK = "OK"
+    DEGRADED = "Degraded"
+    MISSING = "Missing"
+
+
+@dataclass(frozen=True)
+class HealthReport:
+    """Result of one sensor's health checks for one window.
+
+    `quality` is a quality score in 0-1 (share of clean reference windows at least as far from
+    typical as this one). It is **not** a probability.
+    """
+
+    modality: str
+    status: SensorStatus
+    checks: Mapping[str, bool]
+    quality: float
+
+
 @dataclass(frozen=True)
 class ObservedFeatures:
     """Features computed from a sensor that passed its health checks.
@@ -33,7 +53,12 @@ class ObservedFeatures:
 
 @dataclass(frozen=True)
 class InferredFeatures:
-    """Estimated features of a missing or degraded sensor. Display only, never evidence."""
+    """Estimated features of a missing or degraded sensor. Display only, never evidence.
+
+    Features the estimator cannot predict better than the training average are listed in
+    `unknown_features` and have NaN values. `lower`/`upper` hold the conformal range once
+    calibrated (Phase 4); until then they are empty.
+    """
 
     modality: str
     values: Mapping[str, float]
@@ -43,4 +68,5 @@ class InferredFeatures:
     sources: tuple[str, ...]
     history_age_s: float | None = None
     label: Literal["Estimate usable", "Verify manually", "Unknown"] = "Verify manually"
+    unknown_features: tuple[str, ...] = ()
     provenance: Provenance = field(default=Provenance.INFERRED, init=False)

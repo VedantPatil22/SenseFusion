@@ -31,8 +31,8 @@ Put the MaFaulDa subset in `data/` (source and terms in `DISCLOSURE.md`; the lis
 ## Run
 ```powershell
 .venv\Scripts\python -m sensefusion.dataset                   # build feature table (~20 s)
-.venv\Scripts\python -m sensefusion.train                     # train 7 classifiers (~2.5 min)
-.venv\Scripts\python -m sensefusion.evaluate                  # tuning-split scores and baselines
+.venv\Scripts\python -m sensefusion.train                     # classifiers, health, estimators (~3 min)
+.venv\Scripts\python -m sensefusion.evaluate                  # scores, baselines, detection rates
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tests, coverage
 .venv\Scripts\python -m streamlit run app.py                  # the app
 ```
@@ -52,4 +52,5 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] Phase 0: environment, layout, tests, docs, git
 - [x] Phase 1: data loading, splits, features (980 windows × 63 features)
 - [x] Phase 2: 7 classifiers and baselines (tuning results in the implementation plan)
-- [ ] Phases 3-7: see the implementation plan
+- [x] Phase 3: failure injection, health checks, cross-sensor estimates
+- [ ] Phases 4-7: see the implementation plan

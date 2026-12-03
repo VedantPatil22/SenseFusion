@@ -1,0 +1,127 @@
+{
+  "split": "calibration",
+  "recordings": 36,
+  "rates": {
+    "vibration": {
+      "clean": {
+        "flagged": 0.0,
+        "windows": 180
+      },
+      "disconnect": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_mild_0.3": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_medium_1.0": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_strong_3.0": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "stuck": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_5pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_20pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "replay": {
+        "flagged": 1.0,
+        "windows": 144
+      }
+    },
+    "sound": {
+      "clean": {
+        "flagged": 0.0056,
+        "windows": 180
+      },
+      "disconnect": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_mild_0.3": {
+        "flagged": 0.0167,
+        "windows": 180
+      },
+      "noise_medium_1.0": {
+        "flagged": 0.05,
+        "windows": 180
+      },
+      "noise_strong_3.0": {
+        "flagged": 0.0778,
+        "windows": 180
+      },
+      "stuck": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_5pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_20pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "replay": {
+        "flagged": 1.0,
+        "windows": 144
+      }
+    },
+    "speed": {
+      "clean": {
+        "flagged": 0.0,
+        "windows": 180
+      },
+      "disconnect": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_mild_0.3": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_medium_1.0": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "noise_strong_3.0": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "stuck": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_5pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "packet_loss_20pct": {
+        "flagged": 1.0,
+        "windows": 180
+      },
+      "replay": {
+        "flagged": 1.0,
+        "windows": 144
+      }
+    }
+  },
+  "false_alarm_reasons": {
+    "vibration": {},
+    "sound": {
+      "typical": 1
+    },
+    "speed": {}
+  }
+}

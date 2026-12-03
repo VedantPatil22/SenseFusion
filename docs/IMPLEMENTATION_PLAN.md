@@ -44,14 +44,32 @@ with vibration present, mean-fill ties it. All 3-sensor errors are 2 whole recor
 4. Tests: classifier rejects inferred features; fit refuses non-train rows (S6); only modality
    columns used (S19); models reload identically and from a fresh process
 
-## Phase 3: failures, health, reconstruction (M1 part)
-1. Failure injector: Disconnect and Noise (M1); Stuck and Packet loss (M2)
-2. Health checks: missing fraction, flatness or repetition, clipping, out-of-range level; thresholds from
-   train + tuning recordings of all four conditions; quality score
-3. Cross-sensor estimator: 9 random-forest regressors (target modality × source set)
-4. Tests: detection never sees the injected label; degraded sensors excluded; estimates labelled Inferred
+## Phase 3: failures, health, reconstruction ✅ (M1 part, plus two M2 items)
+Result (calibration split, 36 recordings, which the thresholds never saw):
+- Vibration and speed: every failure type caught in 100% of windows, including mild noise; 0 false
+  alarms in 180 clean windows each.
+- Sound: disconnect, stuck, packet loss and replay 100%; **added noise mostly missed** (1.7% mild, 7.8%
+  strong); false alarms 0.6% (1 of 180). See SECURITY_REVIEW S24 for the proposed fix.
+- Reconstruction: all 9 estimators beat the training average (normalised MAE). Best: speed from
+  vibration 0.10 vs 0.89. Weakest: vibration from speed 0.74 vs 0.82, with 20 of 54 features Unknown.
+
+1. Failure injector `failures.inject`: Disconnect, Noise, **Stuck and Packet loss (pulled forward from
+   M2)**, plus Replay (to test S2)
+2. Health checks `health.HealthMonitor`: 8 checks, quality score; thresholds from train + tuning
+   recordings of all four conditions; never told which failure was injected
+3. Cross-sensor estimators `reconstruct`: 9 random-forest regressors; features no better than the
+   training average become Unknown (decided on tuning, reported on calibration)
+4. Shared `artifacts.py`: every saved model hash-checked before loading (S3)
+5. Tests: detector signature has no failure argument; degraded sensors return no features; estimates are
+   `InferredFeatures`; estimators refuse inferred inputs; fit only on train
 
 ## Phase 4: uncertainty, refusal, recovery (M1 part)
+0. **Cross-sensor consistency check (approved 3 Dec):** after the conformal ranges exist, compare
+   each OK sensor's observed features with the estimate from the other OK sensors; if too many
+   features fall outside their calibrated range, mark the sensor Degraded ("inconsistent with other
+   sensors"). Threshold set on tuning recordings, false alarms and noise detection reported on
+   calibration. Only works while at least one other sensor is OK; with a single sensor left it
+   cannot run, and that is shown. Addresses SECURITY_REVIEW S24, S25 and S1
 1. Split-conformal ranges per estimator and feature (one random window per calibration recording)
 2. Class-conditional fault sets per classifier
 3. Decision rules and next actions; suggested sensor from tuning data

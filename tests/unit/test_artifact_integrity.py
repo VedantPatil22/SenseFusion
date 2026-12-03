@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from sensefusion import config, models
+from sensefusion import artifacts, config, models
 from tests.unit.test_models import FAST, _table
 
 
@@ -19,30 +19,30 @@ def saved(tmp_path) -> Path:
 
 
 def test_save_writes_a_manifest_with_hash_and_feature_fingerprint(saved):
-    manifest = json.loads(models.manifest_path(saved).read_text(encoding="utf-8"))
+    manifest = json.loads(artifacts.manifest_path(saved).read_text(encoding="utf-8"))
     entry = manifest["files"][saved.name]
     assert len(entry["sha256"]) == 64
     assert entry["bytes"] == saved.stat().st_size
-    assert manifest["feature_fingerprint"] == models.dataset.code_fingerprint()
+    assert manifest["feature_fingerprint"] == artifacts.dataset.code_fingerprint()
 
 
 def test_load_rejects_a_modified_file(saved):
     data = bytearray(saved.read_bytes())
     data[len(data) // 2] ^= 0xFF
     saved.write_bytes(bytes(data))
-    with pytest.raises(models.ArtifactIntegrityError, match="hash"):
+    with pytest.raises(artifacts.ArtifactIntegrityError, match="hash"):
         models.load_classifiers(saved)
 
 
 def test_load_rejects_a_file_without_manifest(saved):
-    models.manifest_path(saved).unlink()
-    with pytest.raises(models.ArtifactIntegrityError, match="manifest"):
+    artifacts.manifest_path(saved).unlink()
+    with pytest.raises(artifacts.ArtifactIntegrityError, match="manifest"):
         models.load_classifiers(saved)
 
 
 def test_load_rejects_models_built_with_different_feature_code(saved, monkeypatch):
-    monkeypatch.setattr(models.dataset, "code_fingerprint", lambda: "different")
-    with pytest.raises(models.ArtifactIntegrityError, match="retrain"):
+    monkeypatch.setattr(artifacts.dataset, "code_fingerprint", lambda: "different")
+    with pytest.raises(artifacts.ArtifactIntegrityError, match="retrain"):
         models.load_classifiers(saved)
 
 
@@ -50,6 +50,21 @@ def test_verified_load_still_round_trips(saved):
     loaded = models.load_classifiers(saved)
     probe = _table(split="tuning", seed=4)
     assert isinstance(loaded[("vibration",)].predict_proba_table(probe), pd.DataFrame)
+
+
+def test_several_artifacts_share_one_manifest(tmp_path):
+    artifacts.save_artifact({"a": 1}, tmp_path / "one.joblib")
+    artifacts.save_artifact({"b": 2}, tmp_path / "two.joblib")
+    assert artifacts.load_artifact(tmp_path / "one.joblib") == {"a": 1}
+    assert artifacts.load_artifact(tmp_path / "two.joblib") == {"b": 2}
+
+
+def test_new_feature_code_invalidates_older_entries(tmp_path, monkeypatch):
+    artifacts.save_artifact({"a": 1}, tmp_path / "one.joblib")
+    monkeypatch.setattr(artifacts.dataset, "code_fingerprint", lambda: "new-code")
+    artifacts.save_artifact({"b": 2}, tmp_path / "two.joblib")
+    with pytest.raises(artifacts.ArtifactIntegrityError, match="not listed"):
+        artifacts.load_artifact(tmp_path / "one.joblib")
 
 
 def test_model_binaries_are_ignored_by_git_but_manifest_is_not():

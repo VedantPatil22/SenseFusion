@@ -30,9 +30,10 @@ and tests enforce this (see the internal API below).
 | `dataset.py` | Build and cache the window-level feature table | 1 |
 | `failures.py` | Disconnect, Noise, Stuck, Packet loss, Restore on a copy | 3 |
 | `health.py` | Status, checks and quality score; thresholds learned from train + tuning | 3 |
-| `types.py` | Provenance types: `ObservedFeatures` (evidence) and `InferredFeatures` (display only) | 2 |
+| `types.py` | Provenance types: `ObservedFeatures` (evidence), `InferredFeatures` (display only), `SensorStatus`, `HealthReport` | 2-3 |
+| `artifacts.py` | Save and load trained files with a SHA-256 manifest (SECURITY_REVIEW S3) | 3 |
 | `models.py` | 7 random-forest classifiers, one per sensor combination; grouped-CV hyperparameters; save and load | 2 |
-| `train.py` | Command line: `python -m sensefusion.train` | 2 |
+| `train.py` | Command line: `python -m sensefusion.train [--only classifiers health reconstruct]` | 2-3 |
 | `reconstruct.py` | Cross-sensor regressors (9) and history estimator; estimator choice on tuning data | 3 / M2 |
 | `uncertainty.py` | Split-conformal ranges and class-conditional fault sets | 4 |
 | `decision.py` | Decision rules, evidence level, next action, suggested sensor | 4 |

@@ -9,7 +9,11 @@ Baselines (guide 5):
   (c) remaining-sensors model: the classifier trained for exactly the healthy sensors (our route)
   speed-only: the speed classifier alone, to check whether lab speed settings leak the class
 
-Run `python -m sensefusion.evaluate` after `python -m sensefusion.models`.
+Phase 3 adds sensor-failure detection rates and reconstruction error, both on the calibration
+split, which the health thresholds and the Unknown-feature choice never saw.
+
+Run `python -m sensefusion.evaluate [--what classify health reconstruct]` after
+`python -m sensefusion.train`.
 """
 
 from __future__ import annotations
@@ -23,7 +27,9 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score
 
-from sensefusion import config, dataset, features, models
+from sensefusion import artifacts, config, data, dataset, features, health, models, train
+from sensefusion.failures import Failure, FailureKind, inject
+from sensefusion.types import SensorStatus
 
 TUNING_REPORT = config.RESULTS_DIR / "tuning_metrics.json"
 _UNLOCKED_SPLITS = {"train", "tuning", "calibration"}
@@ -105,16 +111,149 @@ def evaluate_split(table: pd.DataFrame, bank: dict, split: str = "tuning") -> di
     return report
 
 
+HEALTH_REPORT = config.RESULTS_DIR / "health_metrics.json"
+RECONSTRUCTION_REPORT = config.RESULTS_DIR / "reconstruction_metrics.json"
+
+# Failure scenarios for detection rates (guide 3.4: per failure type, including mild noise).
+SCENARIOS: dict[str, Failure | None] = {
+    "clean": None,
+    "disconnect": Failure(FailureKind.DISCONNECT),
+    "noise_mild_0.3": Failure(FailureKind.NOISE, 0.3),
+    "noise_medium_1.0": Failure(FailureKind.NOISE, 1.0),
+    "noise_strong_3.0": Failure(FailureKind.NOISE, 3.0),
+    "stuck": Failure(FailureKind.STUCK),
+    "packet_loss_5pct": Failure(FailureKind.PACKET_LOSS, 0.05),
+    "packet_loss_20pct": Failure(FailureKind.PACKET_LOSS, 0.20),
+    "replay": Failure(FailureKind.REPLAY),
+}
+
+
+def health_detection(
+    reference: health.HealthReference, splits: pd.DataFrame, split: str = "calibration"
+) -> dict[str, object]:
+    """Share of windows flagged not-OK per modality and scenario; 'clean' is the false-alarm rate.
+
+    Uses recordings the thresholds never saw (calibration by default). Replay injects the previous
+    clean window of the same recording.
+    """
+    check_split_allowed(split)
+    rng = np.random.default_rng(config.RANDOM_SEED)
+    paths = sorted(splits.loc[splits["split"] == split, "path"])
+    flagged = {m: {s: [] for s in SCENARIOS} for m in config.MODALITIES}
+    reasons = {m: {} for m in config.MODALITIES}
+    for path in paths:
+        monitor = health.HealthMonitor(reference)
+        previous: dict[str, np.ndarray] = {}
+        for window in data.windows(data.load_recording(config.DATA_DIR / path)):
+            for m, columns in config.MODALITIES.items():
+                sig = window[:, [config.COLUMNS.index(c) for c in columns]]
+                for name, failure in SCENARIOS.items():
+                    if failure is None:
+                        report, _ = monitor.check(m, sig.copy())
+                        for check, ok in report.checks.items():
+                            if not ok:
+                                reasons[m][check] = reasons[m].get(check, 0) + 1
+                    elif failure.kind is FailureKind.REPLAY:
+                        if m not in previous:
+                            continue
+                        report, _ = monitor.check(m, inject(sig, failure, rng, previous[m]))
+                    else:
+                        report, _ = monitor.check(m, inject(sig, failure, rng))
+                    flagged[m][name].append(report.status is not SensorStatus.OK)
+                previous[m] = sig.copy()
+    rates = {
+        m: {s: {"flagged": round(float(np.mean(v)), 4), "windows": len(v)} for s, v in d.items()}
+        for m, d in flagged.items()
+    }
+    return {
+        "split": split,
+        "recordings": len(paths),
+        "rates": rates,
+        "false_alarm_reasons": reasons,
+    }
+
+
+def reconstruction_report(bank: dict, table: pd.DataFrame, split: str = "calibration") -> dict:
+    """Error of each cross-sensor estimator vs the training-average baseline (guide 5, d).
+
+    Errors are normalised by each feature's training standard deviation before averaging, so
+    features on different scales can be combined. Uses calibration rows by default, because the
+    tuning rows were used to decide which features are Unknown.
+    """
+    check_split_allowed(split)
+    train = table[table["split"] == "train"]
+    rows = table[table["split"] == split]
+    out = {"split": split, "recordings": int(rows["path"].nunique()), "estimators": {}}
+    for (target, sources), est in bank.items():
+        cols = est.output_names
+        std = train[cols].std().replace(0, np.nan)
+        truth = rows[cols]
+        err_model = (est.predict_table(rows) - truth).abs().div(std).mean()
+        err_mean = (train[cols].mean() - truth).abs().div(std).mean()
+        usable = [c for c in cols if c not in est.unknown_features]
+        out["estimators"][f"{target}<-{'+'.join(sources)}"] = {
+            "normalised_mae_estimator": round(float(err_model[usable].mean()), 4)
+            if usable
+            else None,
+            "normalised_mae_training_average": round(float(err_mean[usable].mean()), 4)
+            if usable
+            else None,
+            "features": len(cols),
+            "unknown_features": len(est.unknown_features),
+        }
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", default="tuning")
+    parser.add_argument(
+        "--what",
+        nargs="+",
+        choices=("classify", "health", "reconstruct"),
+        default=["classify", "health", "reconstruct"],
+    )
     args = parser.parse_args()
     check_split_allowed(args.split)
-
+    config.RESULTS_DIR.mkdir(exist_ok=True)
     table = dataset.load_feature_table()
+
+    if "health" in args.what:
+        ref = artifacts.load_artifact(train.HEALTH_FILE)
+        rep = health_detection(ref, data.load_splits())
+        HEALTH_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print(f"\nhealth checks on {rep['split']} ({rep['recordings']} recordings): share flagged")
+        print(f"{'scenario':20s} " + " ".join(f"{m:>9s}" for m in config.MODALITIES))
+        for s in SCENARIOS:
+            print(
+                f"{s:20s} "
+                + " ".join(f"{rep['rates'][m][s]['flagged']:9.3f}" for m in config.MODALITIES)
+            )
+        print(f"false-alarm reasons: {rep['false_alarm_reasons']}")
+
+    if "reconstruct" in args.what:
+        bank = artifacts.load_artifact(train.RECONSTRUCT_FILE)
+        rep = reconstruction_report(bank, table)
+        RECONSTRUCTION_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print(f"\nreconstruction on {rep['split']}: normalised MAE (lower is better)")
+        print(f"{'estimator':32s} {'model':>7s} {'average':>7s} {'unknown':>9s}")
+        for name, r in rep["estimators"].items():
+            model = (
+                "-"
+                if r["normalised_mae_estimator"] is None
+                else f"{r['normalised_mae_estimator']:.3f}"
+            )
+            avg = (
+                "-"
+                if r["normalised_mae_training_average"] is None
+                else (f"{r['normalised_mae_training_average']:.3f}")
+            )
+            print(f"{name:32s} {model:>7s} {avg:>7s} {r['unknown_features']:>4d}/{r['features']}")
+
+    if "classify" not in args.what:
+        return
     bank = models.load_classifiers()
     report = evaluate_split(table, bank, args.split)
-    config.RESULTS_DIR.mkdir(exist_ok=True)
     TUNING_REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     print(

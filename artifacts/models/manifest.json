@@ -1,9 +1,17 @@
 {
+  "feature_fingerprint": "96207e89348838ea",
   "files": {
     "classifiers.joblib": {
-      "sha256": "d0775814c429ef3ad7b795ca8710c2c375b29c35932c2725d6339f8ffd0001c0",
-      "bytes": 13117100
+      "bytes": 13117100,
+      "sha256": "d0775814c429ef3ad7b795ca8710c2c375b29c35932c2725d6339f8ffd0001c0"
+    },
+    "health.joblib": {
+      "bytes": 22197,
+      "sha256": "5fc2e572f38f8c7a103689be2918c6c5604fb1f50b02d69861fd12f559460c00"
+    },
+    "reconstruct.joblib": {
+      "bytes": 120024869,
+      "sha256": "2fe4025347dd5fae5c68a73a5ae68a75f11562b7892fb8b4dbd1c1f576e22b6a"
     }
-  },
-  "feature_fingerprint": "96207e89348838ea"
+  }
 }
