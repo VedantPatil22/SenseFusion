@@ -40,9 +40,12 @@ and tests enforce this (see the internal API below).
 | `decision.py` | Decision rules, evidence level, next action, suggested sensor | 4 |
 | `recovery.py` | Clean-window counter, estimate vs actual, trust and range update | 4 |
 | `engine.py` | One object that runs a window through the whole pipeline | 4 |
+| `replay.py` | Demo replay session: recording choice, looping, injected failures, event log; keeps the true label and hidden signal apart from the engine | 5 |
+| `views/` | Pages: home, live_monitor, estimate, recovery, blind_spot, proof | 5 |
+| `ui.py` | Streamlit helpers: style tokens, cached read-only models, per-viewer session, formatting | 5 |
 | `evaluate.py` | Baselines and full evaluation; writes `results/metrics.json` | 2 / 6 |
 
-`app.py` and `pages/` contain UI only and call `engine.py`; they never compute features or decisions.
+`app.py`, `views/` (pages) and `sensefusion/ui.py` contain UI only and call `engine.py`; they never compute features or decisions.
 
 ## Internal API (the contract between modules)
 There is no HTTP API (see "API" below). The Python API is the contract and is what the tests target.

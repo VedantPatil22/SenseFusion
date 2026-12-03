@@ -51,7 +51,7 @@ def test_one_class_with_a_sensor_not_ok_is_likely_but_verify():
 def test_one_class_all_sensors_ok_is_likely():
     d = decision.decide(ALL_OK, ("vibration", "sound", "speed"), ("normal",), None)
     assert d.outcome == "Likely normal"
-    assert d.next_action == "Follow normal inspection procedure"
+    assert d.next_action.startswith("No action needed")
     assert d.evidence.startswith("strong (3 of 3")
 
 
@@ -78,3 +78,30 @@ def test_no_suggestion_when_no_sensor_improves_on_the_current_set():
         None,
         0.5,
     )
+
+
+def test_next_action_fits_the_condition():
+    actions = {
+        c: decision.decide(ALL_OK, ("vibration", "sound", "speed"), (c,), None).next_action
+        for c in ("imbalance", "horizontal-misalignment", "vertical-misalignment")
+    }
+    assert "balance" in actions["imbalance"].lower()
+    assert "alignment" in actions["horizontal-misalignment"].lower()
+    assert "alignment" in actions["vertical-misalignment"].lower()
+    assert all(a.startswith("Plan an inspection") for a in actions.values())
+
+
+def test_verify_manually_combines_the_machine_check_and_the_sensor_repair():
+    statuses = {"vibration": OK, "sound": DEG, "speed": OK}
+    d = decision.decide(statuses, ("vibration", "speed"), ("imbalance",), None)
+    assert "balance" in d.next_action.lower() and "sound" in d.next_action
+
+
+def test_every_condition_has_a_plain_explanation():
+    from sensefusion import config
+
+    for c in config.CLASSES:
+        assert len(decision.CONDITION_EXPLANATION[c]) > 30
+    assert "more than one" in decision.explain("Cannot determine", ("a", "b")).lower()
+    assert "no usable" in decision.explain("Cannot determine", ()).lower()
+    assert "balance" in decision.explain("Likely imbalance", ("imbalance",)).lower()

@@ -54,4 +54,6 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] Phase 2: 7 classifiers and baselines (tuning results in the implementation plan)
 - [x] Phase 3: failure injection, health checks, cross-sensor estimates
 - [x] Phase 4: ranges, fault sets, "Cannot determine", consistency check, recovery, engine
-- [ ] Phases 5-7: see the implementation plan
+- [x] Phase 5: all six pages (Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits)
+- [x] First-time-user pass: Simulator panel, Mystery failure, guide strip, glossary; history estimate
+- [ ] Phases 6-7: test-set evaluation after the design freeze, deployment, handback

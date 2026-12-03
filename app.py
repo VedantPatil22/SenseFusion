@@ -1,17 +1,20 @@
-"""SenseFusion Streamlit entry point. Pages are added in Phase 5."""
+"""SenseFusion Streamlit entry point: `python -m streamlit run app.py`."""
 
 import streamlit as st
 
-st.set_page_config(page_title="SenseFusion", layout="wide")
+from sensefusion import ui
 
+st.set_page_config(page_title="SenseFusion", page_icon="⚙", layout="wide")
+ui.apply_style()
 
-def home() -> None:
-    st.title("SenseFusion")
-    st.caption("Know what you don't know: missing-sensor intelligence for rotating machinery.")
-    st.info(
-        "Prototype under construction. The demo replays recorded lab data (MaFaulDa) "
-        "with sensor failures injected on purpose."
-    )
-
-
-st.navigation([st.Page(home, title="Home", default=True)]).run()
+pages = [
+    st.Page("views/home.py", title="Home", icon="🏠", default=True),
+    st.Page("views/live_monitor.py", title="Live Monitor", icon="📟"),
+    st.Page("views/estimate.py", title="Inside the Estimate", icon="🔍"),
+    st.Page("views/recovery.py", title="Recovery & Trust", icon="🔁"),
+    st.Page("views/blind_spot.py", title="Blind Spot Map", icon="🗺"),
+    st.Page("views/proof.py", title="Proof & Limits", icon="📊"),
+]
+nav = st.navigation(pages)
+ui.sidebar_notices()
+nav.run()

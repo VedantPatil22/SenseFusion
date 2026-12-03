@@ -1,0 +1,383 @@
+"""Page 2: Live Monitor. Every control here changes the real pipeline.
+
+Layout, top to bottom: replay controls; how to read the screen; the Simulator (what you do to the
+sensors, never told to the system); the next-step guide; what SenseFusion works out on its own.
+"""
+
+import streamlit as st
+
+from sensefusion import config, features, hints, replay, ui
+from sensefusion.failures import Failure, FailureKind
+
+FAILURES = {
+    "Healthy": FailureKind.NONE,
+    "Disconnect": FailureKind.DISCONNECT,
+    "Noise": FailureKind.NOISE,
+    "Stuck": FailureKind.STUCK,
+    "Packet loss": FailureKind.PACKET_LOSS,
+}
+CHART_CHANNEL = {"vibration": 1, "sound": 0, "speed": 0}  # underhang radial, microphone, tachometer
+CHART_TITLE = {
+    "vibration": "Underhang radial acceleration, first 0.1 s",
+    "sound": "Microphone, first 0.1 s",
+    "speed": "Tachometer pulses, first 0.1 s",
+}
+KEY_FEATURES = {
+    "vibration": [f"vibration.{c}.rms" for c in config.MODALITIES["vibration"]],
+    "sound": ["sound.rms", "sound.centroid_hz", "sound.dominant_hz"],
+    "speed": ["speed.rotation_hz"],
+}
+
+session = ui.get_session()
+if session is None:
+    ui.models_missing_message()
+    st.stop()
+
+st.title("Live Monitor")
+
+
+# --- callbacks (full reruns) ------------------------------------------------------------------
+
+
+def _toggle_play() -> None:
+    session.pause() if session.playing else session.play()
+
+
+def _step() -> None:
+    session.pause()
+    session.advance()
+
+
+def _sync_selectors() -> None:
+    for m in config.MODALITIES:
+        kind = session.failures[m].kind if not session.mystery else FailureKind.NONE
+        st.session_state[f"fail_{m}"] = next(k for k, v in FAILURES.items() if v is kind)
+
+
+def _reset() -> None:
+    session.reset()
+    _sync_selectors()
+    session.advance()
+
+
+def _select() -> None:
+    session.select(st.session_state["rec_select"])
+    session.advance()
+
+
+def _speed() -> None:
+    session.set_speed(st.session_state["speed"] or 1)
+
+
+def _apply_failure(m: str) -> None:
+    choice = st.session_state[f"fail_{m}"]
+    level = st.session_state.get(f"level_{m}", 1.0)
+    if FAILURES[choice] is FailureKind.NONE:
+        session.restore(m)
+    else:
+        session.set_failure(m, Failure(FAILURES[choice], level))
+
+
+def _mystery() -> None:
+    session.mystery_failure()
+    st.session_state.pop("revealed", None)
+    _sync_selectors()
+    session.advance()
+
+
+def _restore_all() -> None:
+    session.restore_all()
+    st.session_state.pop("revealed", None)
+    _sync_selectors()
+
+
+# --- replay controls --------------------------------------------------------------------------
+
+names = [f"{r['name']}, {r['speed_hz']:.1f} Hz" for r in session.recordings]
+c1, c2, c3, c4, c5 = st.columns([3.2, 1, 1, 1.4, 1.6], vertical_alignment="bottom")
+c1.selectbox(
+    "Recording (lab data, not used for training)",
+    range(len(names)),
+    index=session.index,
+    format_func=names.__getitem__,
+    key="rec_select",
+    on_change=_select,
+)
+c2.button(
+    "Pause" if session.playing else "Play", on_click=_toggle_play, type="primary", width="stretch"
+)
+c3.button("Step", on_click=_step, width="stretch", help="Advance one window (about 1 s of data)")
+c4.segmented_control(
+    "Speed", replay.SPEEDS, default=1, format_func=lambda s: f"{s}×", key="speed", on_change=_speed
+)
+c5.button(
+    "Reset session",
+    on_click=_reset,
+    width="stretch",
+    help="Clears trust, adapted ranges, history, failures and the event log",
+)
+
+first_visit = not st.session_state.get("seen_help", False)
+st.session_state["seen_help"] = True
+with st.expander("How to read this screen", expanded=first_visit):
+    st.markdown(
+        "This screen replays real lab recordings of a rotating machine (a motor turning a shaft), "
+        "about one second at a time, from three sensors: **vibration**, **sound** and **rotation "
+        "speed**. Some recordings come from a healthy machine and some from a faulty one; "
+        "SenseFusion is not told which.\n\n"
+        "It answers **two separate questions**:\n\n"
+        "1. **Machine assessment** (the coloured tag): what condition is the *machine* in? "
+        "Likely normal, a likely fault, or *Cannot determine*, with the evidence and what to do "
+        "next.\n"
+        "2. **Sensor health** (the three panels): can each *sensor* be trusted right now? "
+        "✓ OK, ⚠ Degraded or ✕ Missing, with the reason. Healthy sensors can still report a "
+        "faulty machine.\n\n"
+        "**Simulator (you)** plays the real world: break a sensor, or press **Mystery failure** to "
+        "break one at random. SenseFusion is **never told** what you did; it sees only the "
+        "signals. The **Evaluation view** at the bottom is the answer key, hidden from the "
+        "system."
+    )
+    g1, g2 = st.columns(2, gap="large")
+    g1.markdown(
+        "**Machine conditions**\n\n"
+        "- **Normal:** nothing wrong.\n"
+        "- **Imbalance:** the rotor's mass is uneven, so it shakes once per turn.\n"
+        "- **Horizontal / vertical misalignment:** the two shafts are offset sideways or up and "
+        "down, which strains the coupling.\n"
+        "- **Cannot determine:** the evidence fits more than one condition, so it does not guess."
+    )
+    g2.markdown(
+        "**Labels and numbers**\n\n"
+        "- ● **Observed:** measured by a working sensor; used as evidence.\n"
+        "- ◐ **Inferred:** estimated from the other sensors or the sensor's last healthy "
+        "reading; shown for information, **never used as evidence**.\n"
+        "- ○ **Unknown:** nothing usable.\n"
+        "- **Quality score:** how normal a sensor's readings look (1 = typical, 0 = far from "
+        "normal). Not a probability.\n"
+        "- **Model score:** how strongly the model leans to each condition, from working sensors "
+        "only."
+    )
+
+# --- simulator ------------------------------------------------------------------------------
+
+with st.container(border=True):
+    st.markdown(
+        '<div class="sf-section">Simulator (you)<span>: decide what goes wrong. SenseFusion is '
+        "not told what you choose.</span></div>",
+        unsafe_allow_html=True,
+    )
+    if session.mystery:
+        st.warning(
+            "A **mystery failure** is active: one sensor is broken, and neither you nor "
+            "SenseFusion has been told which. Watch the panels below. The answer is in the "
+            "Evaluation view at the bottom."
+        )
+    cols = st.columns(3)
+    for col, m in zip(cols, config.MODALITIES, strict=True):
+        with col:
+            st.session_state.setdefault(f"fail_{m}", "Healthy")
+            st.selectbox(
+                f"{ui.SENSOR_NAME[m]} sensor",
+                list(FAILURES),
+                key=f"fail_{m}",
+                on_change=_apply_failure,
+                args=(m,),
+                disabled=session.mystery is not None,
+            )
+            kind = FAILURES[st.session_state[f"fail_{m}"]]
+            if kind is FailureKind.NOISE:
+                st.slider(
+                    "Noise level (× signal spread)",
+                    0.1,
+                    3.0,
+                    value=1.0,
+                    step=0.1,
+                    key=f"level_{m}",
+                    on_change=_apply_failure,
+                    args=(m,),
+                )
+            elif kind is FailureKind.PACKET_LOSS:
+                st.slider(
+                    "Share of packets lost",
+                    0.05,
+                    0.9,
+                    value=0.2,
+                    step=0.05,
+                    key=f"level_{m}",
+                    on_change=_apply_failure,
+                    args=(m,),
+                )
+    b1, b2, _ = st.columns([1.2, 1.2, 3])
+    b1.button(
+        "Mystery failure",
+        on_click=_mystery,
+        width="stretch",
+        help="Break one random sensor in a random way, without saying which",
+    )
+    b2.button("Restore all sensors", on_click=_restore_all, width="stretch")
+    st.caption(
+        "Mystery failures are drawn from failure types SenseFusion was measured to catch "
+        "(disconnect, noise, stuck, packet loss, replayed data). Mild microphone noise is left "
+        "out because it is usually missed; try it yourself with the Sound selector and see "
+        "Proof & Limits."
+    )
+
+
+# --- what the system works out (a fragment, so playback reruns only this part) ---------------
+
+
+def sensor_panel(m: str, r) -> None:
+    status = r.status[m]
+    report = r.health[m]
+    if m in r.usable:
+        prov = ui.provenance_html("observed")
+    elif m in r.inferred and r.inferred[m].label != "Unknown":
+        prov = ui.provenance_html("inferred")
+    else:
+        prov = ui.provenance_html("unknown")
+    reasons = [hints.reason_text(x) for x in r.reasons[m]]
+    quality = (
+        f"Readings look {hints.quality_words(report.quality)} (quality score {report.quality:.2f})"
+        if report.checks.get("typical") is not None
+        else "Quality score not available"
+    )
+    st.markdown(
+        f'<div class="sf-sensor"><div class="head"><span class="name">{ui.SENSOR_NAME[m]}</span>'
+        f"{ui.status_html(status)}</div>{prov}"
+        f'<div class="sf-meta" title="How normal the readings look (1 = typical, 0 = far from '
+        f'normal). Not a probability.">{ui.esc(quality)}'
+        + (f"<br>Why: {ui.esc('; '.join(reasons))}" if reasons and status != "OK" else "")
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
+    received = session.last_sent.get(m)
+    st.plotly_chart(
+        ui.signal_figure(received, CHART_CHANNEL[m], m not in r.usable, CHART_TITLE[m]),
+        config={"displayModeBar": False},
+        key=f"chart_{m}",
+    )
+    if m in r.inferred:
+        est = r.inferred[m]
+        st.markdown(f"**Estimated from {ui.estimate_source(est)}** ({est.label.lower()})")
+        st.markdown(ui.inferred_table(est, KEY_FEATURES[m]), unsafe_allow_html=True)
+        if m == "vibration":
+            with st.expander("All estimated vibration features"):
+                st.markdown(
+                    ui.inferred_table(est, features.feature_names(("vibration",))),
+                    unsafe_allow_html=True,
+                )
+    elif m not in r.usable:
+        st.caption("No estimate: no healthy sensor and no recent reading to estimate it from.")
+
+
+@st.fragment(run_every=session.interval_s if session.playing else None)
+def monitor() -> None:
+    was_playing = session.playing
+    if session.playing:
+        session.tick()
+    if was_playing and not session.playing:
+        st.rerun(scope="app")  # auto-paused: refresh the Play button
+    r = session.last_result
+
+    text, page = hints.next_step(r, mystery_active=session.mystery is not None)
+    g1, g2 = st.columns([5, 1.3], vertical_alignment="center")
+    g1.markdown(f'<div class="sf-guide">{ui.esc(text)}</div>', unsafe_allow_html=True)
+    if page:
+        g2.page_link(page, label="Open that page", icon=":material/arrow_forward:")
+
+    st.markdown(
+        '<div class="sf-section">Machine assessment<span>: what SenseFusion concludes about the '
+        "machine, from the sensor signals alone</span></div>",
+        unsafe_allow_html=True,
+    )
+    state = "playing" if session.playing else "paused"
+    st.caption(
+        f"{session.recording['name']}, {session.position}, {state}. Replay loops the "
+        "recording (each is about 4.9 s long)."
+    )
+    ui.decision_banner(r.decision, r.timing_ms)
+
+    st.markdown(
+        '<div class="sf-section">Sensor health<span>: whether each sensor can be trusted right '
+        "now, and why</span></div>",
+        unsafe_allow_html=True,
+    )
+    for col, m in zip(st.columns(3, gap="medium"), config.MODALITIES, strict=True):
+        with col:
+            sensor_panel(m, r)
+
+    left, right = st.columns([1.1, 1], gap="large")
+    with left:
+        st.subheader("How the assessment was made")
+        sug = r.decision.suggested_sensor
+        suggested = ui.SENSOR_NAME[sug].lower() if sug else "none"
+        st.markdown(
+            f"- **Sensors used as evidence:** "
+            f"{', '.join(ui.SENSOR_NAME[m].lower() for m in r.usable) or 'none'}\n"
+            f"- **Active model:** {r.active_model or 'none (no usable sensor)'}\n"
+            f"- **Suggested sensor to restore:** {suggested}"
+        )
+        if r.probabilities:
+            rows = [
+                {
+                    "Condition": ui.class_label(c),
+                    "Model score": round(p, 3),
+                    "In candidate set": "yes" if c in r.decision.candidates else "",
+                }
+                for c, p in sorted(r.probabilities.items(), key=lambda kv: -kv[1])
+            ]
+            st.dataframe(
+                rows,
+                hide_index=True,
+                column_config={
+                    "Model score": st.column_config.ProgressColumn(
+                        "Model score", min_value=0.0, max_value=1.0, format="%.2f"
+                    )
+                },
+            )
+            st.caption(
+                "Model scores come from the working (observed) sensors only. A condition becomes a "
+                "candidate when its score clears a threshold calibrated on held-out recordings."
+            )
+    with right:
+        st.subheader("Event log")
+        for e in reversed(session.events[-10:]):
+            st.markdown(
+                f"<div class='sf-meta'>{ui.esc(e['at'])}: {ui.esc(e['event'])}</div>",
+                unsafe_allow_html=True,
+            )
+
+    with st.expander("Evaluation view (not used by the system)"):
+        t = session.last_truth
+        verdict = r.decision.outcome
+        if verdict.startswith("Cannot"):
+            check = "refused (no single answer)"
+        elif t.label in verdict:
+            check = "correct"
+        else:
+            check = "wrong"
+        st.markdown(
+            f"The system never sees this. True condition of this recording: "
+            f"**{ui.class_label(t.label)}** ({t.severity}), file `{t.path}`, "
+            f"window {t.window + 1}. Assessment above: **{check}**."
+        )
+        if session.mystery:
+            if st.button("Reveal the mystery failure", key="reveal"):
+                st.session_state["revealed"] = session.reveal_mystery()
+            if st.session_state.get("revealed"):
+                st.info(st.session_state["revealed"])
+        broken = [m for m, f in session.failures.items() if f.kind is not FailureKind.NONE]
+        for m in broken if not session.mystery or st.session_state.get("revealed") else []:
+            st.plotly_chart(
+                ui.signal_figure(
+                    t.original[m],
+                    CHART_CHANNEL[m],
+                    False,
+                    f"{ui.SENSOR_NAME[m]}: hidden original before the failure",
+                ),
+                config={"displayModeBar": False},
+                key=f"hidden_{m}",
+            )
+
+
+monitor()

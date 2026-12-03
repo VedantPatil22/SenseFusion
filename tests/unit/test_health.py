@@ -119,5 +119,13 @@ def test_replayed_window_is_degraded_until_fingerprints_reset(monitor):
     assert monitor.check("vibration", sig)[0].status is SensorStatus.OK
 
 
+def test_repeat_memory_is_bounded(monitor):
+    # SECURITY_REVIEW S26: the fingerprint memory must not grow without limit
+    for seed in range(health.MAX_FINGERPRINTS + 10):
+        sig = np.random.default_rng(seed).normal(size=(64, 1)).astype(np.float32)
+        monitor._remember("sound", sig)
+    assert len(monitor._seen["sound"]) == health.MAX_FINGERPRINTS
+
+
 def test_reference_records_how_many_windows_it_was_fitted_on(reference):
     assert reference.n_windows == 40

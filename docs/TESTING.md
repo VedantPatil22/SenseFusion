@@ -47,7 +47,14 @@ Phase reports show the red run and the green run, so the order can be checked.
 | No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py`, `tests/integration/test_engine.py` | ✅ Phase 4 |
 | Faulty returned sensor does not update trust | `tests/unit/test_recovery.py`, `tests/integration/test_engine.py` | ✅ Phase 4 |
 | Classifier only receives observed features in the live pipeline | `tests/integration/test_engine.py::test_classifier_only_ever_receives_observed_features` | ✅ Phase 4 |
-| Each page loads | `tests/integration/test_app.py` | Phase 5 |
+| Each page loads | `tests/integration/test_app.py` | ✅ Phase 5 |
+| Pages 3-5: empty states, inferred values, real recovery comparisons, map traced to results | `tests/integration/test_app.py` | ✅ Phase 5 |
+| Blind Spot Map cells sum to 100% and the test split is refused | `tests/unit/test_blind_spot.py` | ✅ Phase 5 |
+| History estimate: fills in, expires after 4 windows, survives loops, cleared by a new recording, chosen per feature | `tests/integration/test_engine.py` | ✅ |
+| Mystery failure never revealed in selectors or log, and is found by the system | `tests/unit/test_replay.py`, `tests/integration/test_app.py` | ✅ |
+| Guide strip suggestions | `tests/unit/test_hints.py` | ✅ |
+| Controls change the real pipeline; viewers isolated | `tests/integration/test_app.py` | ✅ Phase 5 |
+| The true condition never shown outside the Evaluation view | `tests/unit/test_replay.py`, `tests/integration/test_app.py` | ✅ Phase 5 |
 
 ## Debugging guide
 | Symptom | Likely cause | How to check |
@@ -59,6 +66,8 @@ Phase reports show the red run and the green run, so the order can be checked.
 | `Can't get attribute 'FaultClassifier' on <module '__main__'>` | Models were saved by running `python -m sensefusion.models` | Train only with `python -m sensefusion.train`; `tests/integration/test_trained_models.py` catches it |
 | Integration model tests skipped | Models not trained yet | `.venv\Scripts\python -m sensefusion.train` |
 | Feature cache out of date | Code changed after the cache was built | Delete `artifacts\cache` and rebuild |
+| `TypeError: ... accepts observed features only, got ObservedFeatures` | Old server process after code changes (fixed by `is_observed`; restart if anything similar appears) | Stop and restart `streamlit run app.py` |
+| Sidebar lists raw file names and styling is missing | A folder named `pages/` makes Streamlit build an old-style multipage app | Keep page files in `views/` |
 | Streamlit page error | Check the terminal running Streamlit | `.venv\Scripts\python -m streamlit run app.py --logger.level=debug` |
 | Slow replay | Feature extraction per window | Timing panel on Live Monitor; `python -m cProfile` on `engine.step` |
 

@@ -1,0 +1,361 @@
+"""Shared Streamlit helpers: styling, cached models, per-viewer session, display formatting.
+
+Session isolation (SECURITY_REVIEW S8): `st.cache_resource` holds only the loaded, read-only
+artifacts. Everything that changes during a demo (engine state, trust, failures, event log) lives
+in `st.session_state`, which is separate for every viewer.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import math
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from sensefusion import artifacts, config, data, engine, models, replay, train
+from sensefusion import decision as sensefusion_decision
+from sensefusion.types import InferredFeatures, ObservedFeatures
+
+INK = "#1C2B34"
+OBSERVED = "#1F5F8B"
+INFERRED = "#A86B12"
+UNKNOWN = "#8B959C"
+NORMAL = "#2E6B47"
+FAULT = "#A3362A"
+REFUSE = "#3D3A8C"
+PANEL = "#F7F9FA"
+
+STATUS_ICON = {"OK": "✓", "Degraded": "⚠", "Missing": "✕"}
+SENSOR_NAME = {"vibration": "Vibration", "sound": "Sound", "speed": "Rotation speed"}
+CLASS_NAME = {
+    "normal": "normal",
+    "imbalance": "imbalance",
+    "horizontal-misalignment": "horizontal misalignment",
+    "vertical-misalignment": "vertical misalignment",
+}
+
+CSS = f"""
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {{
+  --ink: {INK}; --observed: {OBSERVED}; --inferred: {INFERRED}; --unknown: {UNKNOWN};
+  --normal: {NORMAL}; --fault: {FAULT}; --refuse: {REFUSE}; --panel: {PANEL};
+}}
+.stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp button p, .stApp td,
+.stApp th, .stMarkdown {{
+  font-family: "Barlow", "Segoe UI", system-ui, sans-serif;
+}}
+/* Never override Streamlit's icon font (it renders icons from ligature text). */
+[data-testid="stIconMaterial"], .material-symbols-rounded {{
+  font-family: "Material Symbols Rounded" !important; }}
+h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; color: var(--ink);
+  letter-spacing: -0.01em; }}
+.sf-tag {{ border: 1px solid #C9D1D6; border-left: 14px solid var(--accent); background: #FFFFFF;
+  padding: 1.1rem 1.4rem 1rem 1.4rem; margin: 0.2rem 0 1.2rem 0; position: relative; }}
+.sf-tag::before {{ content: ""; position: absolute; left: -9px; top: 1.15rem; width: 4px; height: 4px;
+  border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 3px #FFFFFF; }}
+.sf-tag .outcome {{ font-size: 2.1rem; font-weight: 700; line-height: 1.1; color: var(--accent); }}
+.sf-tag .candidates {{ font-size: 1.15rem; color: var(--ink); margin-top: 0.2rem; }}
+.sf-tag .explain {{ font-size: 1.08rem; color: var(--ink); margin-top: 0.35rem; max-width: 70ch; }}
+.sf-tag .row {{ display: flex; flex-wrap: wrap; gap: 0.4rem 2.2rem; margin-top: 0.7rem;
+  font-family: "Barlow Semi Condensed", sans-serif; font-size: 1.02rem; color: var(--ink); }}
+.sf-tag .row b {{ font-weight: 600; }}
+.sf-sensor {{ border: 1px solid #C9D1D6; background: var(--panel); padding: 0.75rem 0.9rem 0.4rem; }}
+.sf-sensor .head {{ display: flex; justify-content: space-between; align-items: baseline; }}
+.sf-sensor .name {{ font-size: 1.2rem; font-weight: 600; color: var(--ink); }}
+.sf-status {{ font-weight: 600; font-size: 1.05rem; }}
+.sf-status.ok {{ color: var(--normal); }} .sf-status.bad {{ color: var(--fault); }}
+.sf-status.rec {{ color: var(--inferred); }}
+.sf-meta {{ font-family: "Barlow Semi Condensed", sans-serif; color: #4A5961; font-size: 0.95rem; }}
+.sf-prov {{ display: inline-block; padding: 0.05rem 0.5rem; font-weight: 600; font-size: 0.9rem;
+  border: 2px solid currentColor; margin-top: 0.3rem; }}
+.sf-prov.observed {{ color: var(--observed); border-style: solid; }}
+.sf-prov.inferred {{ color: var(--inferred); border-style: dashed; }}
+.sf-prov.unknown {{ color: var(--unknown); border-style: dotted; }}
+.sf-badge {{ display: block; padding: 0.35rem 0.6rem; margin-bottom: 0.4rem; font-size: 0.92rem;
+  border: 1px solid #C9D1D6; background: #FFFFFF; color: var(--ink); }}
+.sf-guide {{ border-left: 6px solid var(--observed); background: #FFFFFF; padding: 0.6rem 1rem;
+  margin: 0.2rem 0 0.6rem 0; font-size: 1.05rem; color: var(--ink); }}
+.sf-section {{ font-size: 1.25rem; font-weight: 600; color: var(--ink); margin: 0.6rem 0 0.1rem 0; }}
+.sf-section span {{ font-size: 0.95rem; font-weight: 400; color: #4A5961; }}
+.sf-inferred td.val {{ color: var(--inferred); font-style: italic; }}
+.sf-inferred table {{ border-collapse: collapse; width: 100%; font-size: 0.95rem; }}
+.sf-inferred td, .sf-inferred th {{ padding: 0.15rem 0.4rem; border-bottom: 1px dashed #D9CBB3;
+  text-align: left; }}
+@media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important;
+  transition: none !important; }} }}
+</style>
+"""
+
+
+def esc(text) -> str:
+    return html.escape(str(text))
+
+
+def apply_style() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
+
+
+def sidebar_notices() -> None:
+    st.sidebar.markdown(
+        '<span class="sf-badge">▶ <b>Recorded data replay.</b> Lab recordings (MaFaulDa) with '
+        "sensor failures injected on purpose. No live machine.</span>"
+        '<span class="sf-badge">⚠ <b>Not a safety system.</b> An aid for deciding what to '
+        "inspect; never permission to run a machine.</span>",
+        unsafe_allow_html=True,
+    )
+
+
+# --- models and session -----------------------------------------------------------------------
+
+
+@st.cache_resource(show_spinner="Loading models")
+def load_artifacts(code_generation: int):
+    """Read-only models shared by all viewers, each checked against its manifest hash.
+
+    `code_generation` is the identity of the current provenance class. When Streamlit reloads the
+    project's modules after a file change, it changes, so the models are loaded again against the
+    new classes instead of failing the observed-features type check.
+    """
+    files = (
+        models.CLASSIFIERS_FILE,
+        train.RECONSTRUCT_FILE,
+        train.HEALTH_FILE,
+        train.CALIBRATION_FILE,
+    )
+    missing = [f.name for f in files if not f.exists()]
+    if missing:
+        raise FileNotFoundError(f"missing {missing}")
+    return tuple(artifacts.load_artifact(f) for f in files)
+
+
+def recordings_for_demo() -> list[dict]:
+    speeds = data.load_subset().set_index("path")["speed_hz"]
+    recs = replay.demo_recordings(data.load_splits())
+    for i, r in enumerate(sorted(recs, key=lambda r: r["path"].rsplit("/", 1)[-1])):
+        r["speed_hz"] = float(speeds[r["path"]])
+        r["name"] = f"Recording {i + 1:02d}"
+    return sorted(recs, key=lambda r: r["name"])
+
+
+def get_session() -> replay.ReplaySession | None:
+    """This viewer's replay session (created on first use), or None if models are missing."""
+    if "replay" not in st.session_state:
+        try:
+            parts = load_artifacts(id(ObservedFeatures))
+        except (FileNotFoundError, artifacts.ArtifactIntegrityError) as exc:
+            st.session_state["load_error"] = str(exc)
+            return None
+        session = replay.ReplaySession(engine.Engine(*parts), recordings_for_demo())
+        session.advance()  # show a first window instead of an empty screen
+        st.session_state["replay"] = session
+    return st.session_state["replay"]
+
+
+def models_missing_message() -> None:
+    st.error(
+        "The trained models are not available, so the monitor cannot run. "
+        "Build them with `python -m sensefusion.train`, then reload this page."
+    )
+    if st.session_state.get("load_error"):
+        st.caption(st.session_state["load_error"])
+
+
+def load_result(name: str) -> dict | None:
+    path = config.RESULTS_DIR / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+# --- formatting -------------------------------------------------------------------------------
+
+
+def class_label(cls: str) -> str:
+    return CLASS_NAME.get(cls, cls)
+
+
+def outcome_label(outcome: str) -> str:
+    for raw, nice in CLASS_NAME.items():
+        outcome = outcome.replace(raw, nice)
+    return outcome
+
+
+def feature_label(name: str) -> str:
+    """'vibration.underhang_radial.rms' -> 'underhang radial: RMS'."""
+    parts = name.split(".")[1:]
+    nice = {
+        "rms": "RMS level",
+        "p2p": "peak to peak",
+        "kurtosis": "kurtosis",
+        "crest": "crest factor",
+        "dominant_hz": "dominant frequency (Hz)",
+        "zcr_hz": "zero crossings per s",
+        "centroid_hz": "spectral centroid (Hz)",
+        "rotation_hz": "rotation speed (Hz)",
+    }
+    last = parts[-1]
+    if last.startswith("band_"):
+        lo, hi = last.split("_")[1:]
+        last_nice = f"energy share {int(lo) / 1000:g}-{int(hi) / 1000:g} kHz (log)"
+    else:
+        last_nice = nice.get(last, last)
+    if len(parts) == 2:
+        return f"{parts[0].replace('_', ' ')}: {last_nice}"
+    modality = name.split(".")[0]
+    if modality == "speed":
+        return "Rotation speed (Hz)"
+    return f"{SENSOR_NAME.get(modality, modality)}: {last_nice}"
+
+
+def decision_banner(decision, timing_ms: float | None = None) -> None:
+    outcome = outcome_label(decision.outcome)
+    if outcome.startswith("Cannot"):
+        accent = REFUSE
+        cands = ", ".join(class_label(c) for c in decision.candidates)
+        sub = f"Candidates: {cands}" if cands else "No candidate the evidence supports"
+    elif "normal" in outcome:
+        accent, sub = NORMAL, ""
+    else:
+        accent, sub = FAULT, ""
+    why = sensefusion_decision.explain(decision.outcome, decision.candidates)
+    st.markdown(
+        f'<div class="sf-tag" style="--accent:{accent}" role="status" aria-live="polite">'
+        f'<div class="outcome">{esc(outcome)}</div>'
+        + (f'<div class="candidates">{esc(sub)}</div>' if sub else "")
+        + (f'<div class="explain">{esc(why)}</div>' if why else "")
+        + '<div class="row">'
+        f"<span><b>Evidence</b> {esc(decision.evidence)}</span>"
+        f"<span><b>Next action</b> {esc(decision.next_action)}</span>"
+        + (f"<span><b>Processing</b> {timing_ms:.0f} ms</span>" if timing_ms else "")
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def status_html(status: str) -> str:
+    if status == "OK":
+        cls, icon = "ok", "✓"
+    elif status.startswith("Recovering"):
+        cls, icon = "rec", "↻"
+    else:
+        cls, icon = "bad", STATUS_ICON.get(status, "⚠")
+    return f'<span class="sf-status {cls}">{icon} {esc(status)}</span>'
+
+
+PROVENANCE_HELP = {
+    "observed": "Measured by a healthy sensor and used as evidence.",
+    "inferred": "Estimated from other sensors or the sensor's last healthy reading. Shown for "
+    "information only; never used as evidence.",
+    "unknown": "No usable measurement and no estimate.",
+}
+
+
+def provenance_html(kind: str) -> str:
+    text = {"observed": "● Observed", "inferred": "◐ Inferred", "unknown": "○ Unknown"}[kind]
+    return f'<span class="sf-prov {kind}" title="{esc(PROVENANCE_HELP[kind])}">{text}</span>'
+
+
+def signal_figure(received, original_channel: int, excluded: bool, title: str) -> go.Figure:
+    """First 0.1 s of the received signal. Nothing received: an empty gap, never a fake trace."""
+    fig = go.Figure()
+    n = int(0.1 * config.SAMPLE_RATE_HZ)
+    if received is None:
+        fig.add_annotation(
+            text="No data received",
+            x=0.5,
+            y=0.5,
+            xref="paper",
+            yref="paper",
+            showarrow=False,
+            font={"color": UNKNOWN, "size": 15},
+        )
+    else:
+        y = received[:n, original_channel]
+        t = [i / config.SAMPLE_RATE_HZ * 1000 for i in range(len(y))][::4]
+        y = y[::4]
+        fig.add_trace(
+            go.Scattergl(
+                x=t,
+                y=y,
+                mode="lines",
+                hoverinfo="skip",
+                line={
+                    "color": UNKNOWN if excluded else OBSERVED,
+                    "width": 1.2,
+                    "dash": "dot" if excluded else "solid",
+                },
+            )
+        )
+        if excluded:
+            fig.add_annotation(
+                text="Received, excluded from the decision",
+                x=0.02,
+                y=0.98,
+                xref="paper",
+                yref="paper",
+                showarrow=False,
+                xanchor="left",
+                font={"color": FAULT, "size": 12},
+            )
+    if received is None:
+        fig.update_xaxes(visible=False)
+        fig.update_yaxes(visible=False)
+    fig.update_layout(
+        height=150,
+        margin={"l": 8, "r": 8, "t": 22, "b": 8},
+        showlegend=False,
+        title={"text": title, "font": {"size": 12, "color": "#4A5961"}, "x": 0.01},
+        paper_bgcolor=PANEL,
+        plot_bgcolor=PANEL,
+        xaxis={"showgrid": False, "title": None, "ticksuffix": " ms", "tickfont": {"size": 10}},
+        yaxis={
+            "showgrid": True,
+            "gridcolor": "#DDE3E7",
+            "zeroline": False,
+            "tickfont": {"size": 10},
+        },
+    )
+    return fig
+
+
+def estimate_source(est: InferredFeatures) -> str:
+    """Plain words for where an estimate came from."""
+    age = f"{est.history_age_s:.1f} s ago" if est.history_age_s is not None else ""
+    others = ", ".join(SENSOR_NAME[s].lower() for s in est.sources)
+    if est.estimator == "history":
+        return f"its own last healthy reading, {age}"
+    if est.estimator == "mixed":
+        return f"{others} and its own last healthy reading ({age})"
+    return others or "—"
+
+
+def inferred_table(est: InferredFeatures, names: list[str]) -> str:
+    rows = []
+    for n in names:
+        v = est.values.get(n, math.nan)
+        if n in est.unknown_features or not math.isfinite(v):
+            val, rng, src = "— unknown", "", ""
+        else:
+            val = f"≈ {v:.3g}"
+            lo, hi = est.lower.get(n), est.upper.get(n)
+            rng = f"{lo:.3g} to {hi:.3g}" if lo is not None else "range unknown"
+            src = "last reading" if est.feature_estimator.get(n) == "history" else "other sensors"
+        rows.append(
+            f"<tr><td>{esc(feature_label(n))}</td><td class='val'>{esc(val)}</td>"
+            f"<td>{esc(rng)}</td><td>{esc(src)}</td></tr>"
+        )
+    return (
+        "<div class='sf-inferred'><table><tr><th>Feature</th><th>Estimate</th>"
+        "<th>Range</th><th>From</th></tr>" + "".join(rows) + "</table></div>"
+    )
+
+
+def results_frame(rows: dict, columns: dict) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {label: r.get(key) for key, label in columns.items()} | {"": name}
+            for name, r in rows.items()
+        ]
+    ).set_index("")

@@ -1,0 +1,95 @@
+"""Page 5: Blind Spot Map. Every cell traces to results/blind_spot_map.json."""
+
+import plotly.graph_objects as go
+import streamlit as st
+
+from sensefusion import config, evaluate, models, ui
+
+st.title("Blind Spot Map")
+bsm = ui.load_result("blind_spot_map.json")
+if bsm is None:
+    st.warning("No map yet. Run `python -m sensefusion.evaluate --what blindspot` to compute it.")
+    st.stop()
+
+combos = [models.combo_name(c) for c in models.combinations()]
+classes = list(config.CLASSES)
+cells = bsm["cells"]
+recs = {cells[c][k]["recordings"] for c in combos for k in classes}
+
+st.markdown(
+    "Which conditions each set of working sensors can tell apart. Each cell is the share of "
+    "windows where the answer was *correctly singled out*, *confidently wrong*, or "
+    "*refused* (Cannot determine)."
+)
+st.caption(
+    f"Development data: {bsm['split']} recordings, {min(recs)} per cell "
+    f"({cells[combos[0]][classes[0]]['windows']} windows). **Limited counts**: one recording "
+    "moves a cell by about 20 points. The final map is computed on the locked test set after the "
+    "design freeze. It shows what this model separated on this data, not a physical limit."
+)
+
+METRICS = {
+    "Correctly singled out": ("singled_out", "Blues"),
+    "Confidently wrong": ("confident_wrong", "Reds"),
+    "Refused": ("refused", "Purples"),
+}
+metric_label = (
+    st.segmented_control("Show", list(METRICS), default="Correctly singled out", key="bsm_metric")
+    or "Correctly singled out"
+)
+field, scale = METRICS[metric_label]
+
+z = [[cells[c][k][field] for c in combos] for k in classes]
+text = [[f"{v:.0%}" for v in row] for row in z]
+fig = go.Figure(
+    go.Heatmap(
+        z=z,
+        x=combos,
+        y=[ui.class_label(k) for k in classes],
+        text=text,
+        texttemplate="%{text}",
+        colorscale=scale,
+        zmin=0,
+        zmax=1,
+        colorbar={"title": metric_label, "tickformat": ".0%"},
+        hovertemplate="%{y} with %{x}: %{text}<extra></extra>",
+    )
+)
+session = st.session_state.get("replay")
+active = getattr(getattr(session, "last_result", None), "active_model", None)
+if active in combos:
+    i = combos.index(active)
+    fig.add_shape(
+        type="rect",
+        x0=i - 0.5,
+        x1=i + 0.5,
+        y0=-0.5,
+        y1=len(classes) - 0.5,
+        line={"color": ui.INK, "width": 3},
+    )
+fig.update_layout(
+    height=380,
+    margin={"l": 8, "r": 8, "t": 10, "b": 8},
+    paper_bgcolor=ui.PANEL,
+    plot_bgcolor=ui.PANEL,
+    xaxis={"title": "Sensors working", "tickangle": -20},
+    yaxis={"title": "True condition", "autorange": "reversed"},
+)
+st.plotly_chart(fig, config={"displayModeBar": False})
+if active in combos:
+    st.caption(f"Outlined column: the sensors in use on your Live Monitor right now ({active}).")
+
+st.subheader("What the map says")
+for note in evaluate.blind_spot_takeaways(bsm):
+    st.markdown(f"- {note}")
+
+st.subheader("Cell details")
+c1, c2 = st.columns(2)
+k = c1.selectbox("True condition", classes, format_func=ui.class_label, key="bsm_class")
+c = c2.selectbox("Sensors working", combos, index=len(combos) - 1, key="bsm_combo")
+cell = cells[c][k]
+d1, d2, d3, d4 = st.columns(4)
+d1.metric("Correctly singled out", f"{cell['singled_out']:.0%}")
+d2.metric("Confidently wrong", f"{cell['confident_wrong']:.0%}")
+d3.metric("Refused", f"{cell['refused']:.0%}")
+d4.metric("Recordings / windows", f"{cell['recordings']} / {cell['windows']}")

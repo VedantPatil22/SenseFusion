@@ -20,7 +20,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
 from sensefusion import config, features
-from sensefusion.types import InferredFeatures, ObservedFeatures
+from sensefusion.types import InferredFeatures, ObservedFeatures, is_observed
 
 Key = tuple[str, tuple[str, ...]]
 DEFAULT_PARAMS: dict[str, Any] = {"n_estimators": 200, "min_samples_leaf": 2, "max_features": 0.5}
@@ -99,7 +99,7 @@ class CrossSensorEstimator:
         if self.skill is None:
             raise RuntimeError("estimator must be assessed on tuning data before use")
         for modality, bundle in observed.items():
-            if not isinstance(bundle, ObservedFeatures):
+            if not is_observed(bundle):
                 raise TypeError(
                     f"{modality}: estimator accepts observed features only, "
                     f"got {type(bundle).__name__}"

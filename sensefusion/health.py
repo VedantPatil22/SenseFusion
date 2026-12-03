@@ -21,6 +21,7 @@ The repeat memory must be cleared when the recording changes or the replay loops
 from __future__ import annotations
 
 import hashlib
+from collections import OrderedDict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
@@ -31,6 +32,7 @@ from sensefusion.types import HealthReport, ObservedFeatures, SensorStatus
 
 _EPS = 1e-9
 MISSING_FRACTION = 0.5  # more than this share of samples lost -> Missing rather than Degraded
+MAX_FINGERPRINTS = 64  # remembered windows per sensor (about a minute of replay)
 Z_CLIP = 50.0  # cap on robust z-scores so one wild feature cannot dominate the distance
 
 
@@ -121,11 +123,27 @@ class HealthMonitor:
 
     def __init__(self, reference: HealthReference):
         self.reference = reference
-        self._seen: dict[str, set[bytes]] = {m: set() for m in config.MODALITIES}
+        self._seen: dict[str, OrderedDict[bytes, None]] = {
+            m: OrderedDict() for m in config.MODALITIES
+        }
 
     def reset_fingerprints(self) -> None:
         for seen in self._seen.values():
             seen.clear()
+
+    def _remember(self, modality: str, signal: np.ndarray) -> bool:
+        """Record this window's fingerprint; True if it was already seen. Keeps only the most
+        recent MAX_FINGERPRINTS per sensor (SECURITY_REVIEW S26)."""
+        fingerprint = hashlib.blake2b(
+            np.ascontiguousarray(signal).tobytes(), digest_size=16
+        ).digest()
+        seen = self._seen[modality]
+        repeated = fingerprint in seen
+        seen[fingerprint] = None
+        seen.move_to_end(fingerprint)
+        while len(seen) > MAX_FINGERPRINTS:
+            seen.popitem(last=False)
+        return repeated
 
     def check(
         self, modality: str, signal: np.ndarray | None
@@ -167,11 +185,7 @@ class HealthMonitor:
         else:
             checks["typical"] = False
 
-        fingerprint = hashlib.blake2b(
-            np.ascontiguousarray(signal).tobytes(), digest_size=16
-        ).digest()
-        checks["not_repeated"] = fingerprint not in self._seen[modality]
-        self._seen[modality].add(fingerprint)
+        checks["not_repeated"] = not self._remember(modality, signal)
 
         status = SensorStatus.OK if all(checks.values()) else SensorStatus.DEGRADED
         return HealthReport(modality, status, checks, quality), (

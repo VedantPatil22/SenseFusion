@@ -24,6 +24,9 @@ from sensefusion import config, consistency, models
 from sensefusion.types import ObservedFeatures
 
 MAX_ALPHA = 0.3  # never shrink ranges below 70% nominal level during adaptation
+# History estimate: last healthy reading of the same sensor. A 5-window recording calibrates gaps of
+# 1 to 4 windows; anything older is Unknown (guide 3.7: beyond calibrated ages show Unknown).
+MAX_HISTORY_AGE = 4
 
 
 def conformal_quantile(scores: Sequence[float] | np.ndarray, level: float) -> float:
@@ -86,6 +89,12 @@ class Calibration:
     consistency_thresholds: dict[Any, float]
     separation: dict[str, list[tuple[str, tuple[str, ...]]]]
     fitted_on: frozenset[str] = field(default_factory=frozenset)
+    # History estimate (guide 3.6-3.7): errors by target and gap age, and tuning errors that choose
+    # between history, other sensors and the training average, feature by feature.
+    history_errors: dict[tuple[str, int], FeatureErrors] = field(default_factory=dict)
+    history_tuning_mae: dict[tuple[str, int], dict[str, float]] = field(default_factory=dict)
+    cross_tuning_mae: dict[Any, dict[str, float]] = field(default_factory=dict)
+    average_tuning_mae: dict[str, dict[str, float]] = field(default_factory=dict)
 
     def half_widths(self, key, alpha: Mapping[str, float] | None = None) -> dict[str, float]:
         errs = self.feature_errors[key]
@@ -163,6 +172,8 @@ def fit_calibration(
             float(np.quantile(finite, 1 - consistency_false_alarm)) if finite else math.inf
         )
 
+    _fit_history(calib, table, estimators, seed)
+
     # Sensor-suggestion table: tuning fault sets for every sensor combination.
     for combo, clf in classifiers.items():
         proba = clf.predict_proba_table(tuning)
@@ -171,3 +182,46 @@ def fit_calibration(
             for i, cls in zip(tuning.index, tuning["class"], strict=True)
         ]
     return calib
+
+
+def _recording_matrix(rows: pd.DataFrame, names: list[str]) -> dict[str, np.ndarray]:
+    """Per recording: windows x features, in window order."""
+    out = {}
+    for path, group in rows.groupby("path"):
+        out[path] = group.sort_values("window")[names].to_numpy(dtype=float)
+    return out
+
+
+def _fit_history(calib: Calibration, table: pd.DataFrame, estimators, seed: int) -> None:
+    """History errors by gap age (calibration: one random pair per recording) and the tuning errors
+    of history, cross-sensor estimates and the training average, per feature."""
+    from sensefusion import features
+
+    cal = table[table["split"] == "calibration"]
+    tuning = table[table["split"] == "tuning"]
+    train = table[table["split"] == "train"]
+    for m in config.MODALITIES:
+        names = features.feature_names((m,))
+        cal_rec = _recording_matrix(cal, names)
+        tun_rec = _recording_matrix(tuning, names)
+        means = train[names].mean().to_numpy()
+        truth = tuning[names].to_numpy(dtype=float)
+        avg = np.abs(truth - means).mean(axis=0)
+        calib.average_tuning_mae[m] = dict(zip(names, avg.tolist(), strict=True))
+        for age in range(1, MAX_HISTORY_AGE + 1):
+            rng = np.random.default_rng(seed + age)
+            errs = []
+            for path in sorted(cal_rec):
+                mat = cal_rec[path]
+                start = int(rng.integers(len(mat) - age))
+                errs.append(np.abs(mat[start + age] - mat[start]))
+            errs = np.array(errs)
+            calib.history_errors[(m, age)] = FeatureErrors(
+                {n: np.sort(errs[:, i]) for i, n in enumerate(names)}
+            )
+            pairs = [np.abs(mat[age:] - mat[:-age]) for mat in tun_rec.values() if len(mat) > age]
+            mae = np.concatenate(pairs).mean(axis=0)
+            calib.history_tuning_mae[(m, age)] = dict(zip(names, mae.tolist(), strict=True))
+    for key, est in estimators.items():
+        err = (est.predict_table(tuning) - tuning[est.output_names]).abs().mean()
+        calib.cross_tuning_mae[key] = {c: float(err[c]) for c in est.output_names}
