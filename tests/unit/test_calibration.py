@@ -75,6 +75,16 @@ def test_every_estimator_has_ranges_and_a_consistency_threshold(fitted):
     assert all(e.n == 36 for e in calib.feature_errors.values())
 
 
+def test_history_errors_are_calibrated_per_target_and_age(fitted):
+    _, _, _, calib = fitted
+    ages = range(1, uncertainty.MAX_HISTORY_AGE + 1)
+    assert set(calib.history_errors) == {(m, a) for m in config.MODALITIES for a in ages}
+    assert all(e.n == 36 for e in calib.history_errors.values())  # one pair per recording
+    assert set(calib.history_tuning_mae) == set(calib.history_errors)
+    assert set(calib.cross_tuning_mae) == set(calib.feature_errors)
+    assert set(calib.average_tuning_mae) == set(config.MODALITIES)
+
+
 def test_uncertainty_report_measures_coverage_on_tuning(fitted):
     table, clfs, ests, calib = fitted
     rep = evaluate.uncertainty_report(table, clfs, ests, calib)

@@ -14,7 +14,6 @@ passed in, so they cannot reach inference (guide 3.3; tested).
 
 from __future__ import annotations
 
-import dataclasses
 import math
 import time
 from collections.abc import Mapping
@@ -27,6 +26,7 @@ from sensefusion import (
     config,
     consistency,
     decision,
+    features,
     health,
     models,
     recovery,
@@ -42,6 +42,21 @@ from sensefusion.types import (
 )
 
 USABLE_SKILL = 0.5  # median tuning skill needed for "Estimate usable" (with trust >= 0.5)
+_NON_NEGATIVE = (
+    "rms",
+    "p2p",
+    "kurtosis",
+    "crest",
+    "dominant_hz",
+    "zcr_hz",
+    "centroid_hz",
+    "rotation_hz",
+)
+
+
+def is_non_negative(feature: str) -> bool:
+    """Features that can never be below zero (levels, frequencies, ratios); log band shares can."""
+    return feature.rsplit(".", 1)[-1] in _NON_NEGATIVE
 
 
 @dataclass
@@ -94,13 +109,21 @@ class Engine:
         return cls(*(artifacts.load_artifact(f) for f in files))
 
     def reset(self) -> None:
-        """Start a fresh session: clears repeat memory, recovery progress, trust and ranges."""
+        """Fresh session: clears repeat memory, history, recovery progress, trust and ranges."""
         self.monitor = health.HealthMonitor(self._health_reference)
         self.tracker.reset()
         self._was_usable = dict.fromkeys(config.MODALITIES, True)
+        self._history: dict[str, tuple[ObservedFeatures, int]] = {}
+        self._step = 0
 
     def new_recording(self) -> None:
-        """The replay moved to another recording or looped back to its start."""
+        """The replay moved to another recording: clear repeat memory and history (guide 3.6)."""
+        self.monitor.reset_fingerprints()
+        self._history.clear()
+
+    def loop_restart(self) -> None:
+        """The replay looped back to the start of the same recording. The machine is the same, so
+        history stays; only the repeat memory is cleared, because the loop repeats windows."""
         self.monitor.reset_fingerprints()
 
     # --- helpers ------------------------------------------------------------------------------
@@ -131,28 +154,78 @@ class Engine:
             observed[target].values, estimate.values, self._half_widths((target, sources))
         )
 
-    def _with_ranges(self, inferred: InferredFeatures, key) -> InferredFeatures:
-        half = self._half_widths(key)
-        lower, upper = {}, {}
-        for f, v in inferred.values.items():
-            hw = half.get(f, math.inf)
-            if math.isfinite(v) and math.isfinite(hw):
-                lower[f], upper[f] = v - hw, v + hw
-        est = self.estimators[key]
-        known = [s for f, s in (est.skill or {}).items() if f not in est.unknown_features]
-        trust, _ = self.tracker.trust(key)
-        if not lower:
+    def _build_estimate(self, m: str, usable: tuple[str, ...], observed) -> InferredFeatures | None:
+        """Estimate of an unusable sensor, choosing per feature between the other sensors and the
+        sensor's own last healthy reading, by their tuning-set error at this gap age (guide 3.6).
+        Returns None when there is neither a usable source nor recent enough history."""
+        cal = self.calibration
+        names = features.feature_names((m,))
+        key = (m, usable)
+        cross, half_cross = None, {}
+        if usable:
+            cross = self._estimate(m, usable, observed)
+            half_cross = self._half_widths(key)
+        hist, age = None, None
+        if m in self._history:
+            age = self._step - self._history[m][1]
+            if 1 <= age <= uncertainty.MAX_HISTORY_AGE:
+                hist = self._history[m][0]
+        if cross is None and hist is None:
+            return None
+
+        values, lower, upper, which, skills = {}, {}, {}, {}, []
+        for f in names:
+            options = []  # (source, value, half-width, tuning error, skill)
+            avg = cal.average_tuning_mae[m][f]
+            if cross is not None and f not in cross.unknown_features:
+                v, hw = cross.values[f], half_cross.get(f, math.inf)
+                if math.isfinite(v) and math.isfinite(hw):
+                    mae = cal.cross_tuning_mae[key][f]
+                    options.append(("cross-sensor", v, hw, mae, 1 - mae / max(avg, 1e-12)))
+            if hist is not None:
+                v = hist.values[f]
+                hw = cal.history_errors[(m, age)].half_width(f, cal.level)
+                mae = cal.history_tuning_mae[(m, age)][f]
+                if math.isfinite(v) and math.isfinite(hw) and mae < avg:
+                    options.append(("history", v, hw, mae, 1 - mae / max(avg, 1e-12)))
+            if not options:
+                values[f] = math.nan
+                continue
+            source, v, hw, _, skill = min(options, key=lambda o: o[3])
+            values[f] = v
+            # Clipping at a physical floor never excludes a true value, so coverage holds.
+            lower[f] = max(v - hw, 0.0) if is_non_negative(f) else v - hw
+            upper[f] = v + hw
+            which[f] = source
+            skills.append(skill)
+
+        kinds = set(which.values())
+        estimator = kinds.pop() if len(kinds) == 1 else ("mixed" if kinds else "cross-sensor")
+        trust, _ = self.tracker.trust(key) if usable else (0.5, 0)
+        if not which:
             label = "Unknown"
-        elif known and float(np.median(known)) >= USABLE_SKILL and trust >= 0.5:
+        elif float(np.median(skills)) >= USABLE_SKILL and trust >= 0.5:
             label = "Estimate usable"
         else:
             label = "Verify manually"
-        return dataclasses.replace(inferred, lower=lower, upper=upper, label=label)
+        return InferredFeatures(
+            modality=m,
+            values=values,
+            lower=lower,
+            upper=upper,
+            estimator=estimator,
+            sources=usable,
+            history_age_s=age * config.WINDOW_SECONDS if "history" in which.values() else None,
+            label=label,
+            unknown_features=tuple(f for f in names if f not in which),
+            feature_estimator=which,
+        )
 
     # --- the pipeline -------------------------------------------------------------------------
 
     def step(self, window: Mapping[str, np.ndarray | None]) -> StepResult:
         start = time.perf_counter()
+        self._step += 1
         reports: dict[str, HealthReport] = {}
         healthy: dict[str, ObservedFeatures] = {}
         reasons: dict[str, list[str]] = {}
@@ -191,7 +264,9 @@ class Engine:
                 for f, v in healthy[m].values.items():
                     e, hw = est.values.get(f, math.nan), half.get(f, math.inf)
                     if math.isfinite(e) and math.isfinite(hw):
-                        comparisons.append(recovery.Comparison(f, abs(v - e) <= hw, abs(v - e)))
+                        comparisons.append(
+                            recovery.Comparison(f, abs(v - e) <= hw, abs(v - e), e, v)
+                        )
                 s = consistency.score(healthy[m].values, est.values, half)
                 clean = not (math.isfinite(s) and s > self._consistency_threshold(key))
                 if not clean:
@@ -234,9 +309,12 @@ class Engine:
         verdict = decision.decide(statuses, usable, candidates, suggestion)
 
         inferred = {}
-        if usable:
-            for m in missing:
-                inferred[m] = self._with_ranges(self._estimate(m, usable, observed), (m, usable))
+        for m in missing:
+            est = self._build_estimate(m, usable, observed)
+            if est is not None:
+                inferred[m] = est
+        for m in usable:  # history is updated after estimating, from evidence-grade data only
+            self._history[m] = (observed[m], self._step)
 
         return StepResult(
             health=reports,

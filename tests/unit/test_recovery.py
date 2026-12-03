@@ -75,6 +75,43 @@ def test_reset_clears_trust_alpha_and_progress():
     assert not t.is_recovering("sound")
 
 
+def test_trust_table_lists_every_key_with_counts():
+    t = recovery.RecoveryTracker(n_calibration=36)
+    t.sensor_lost("sound")
+    t.observe("sound", True, KEY, [_cmp(True), _cmp(False, "sound.zcr_hz")])
+    rows = t.trust_table()
+    assert rows == [
+        {
+            "target": "sound",
+            "sources": ("vibration", "speed"),
+            "hits": 1,
+            "compared": 2,
+            "trust": pytest.approx(2 / 4),
+        }
+    ]
+
+
+def test_adapted_ranges_list_alpha_changes_only():
+    t = recovery.RecoveryTracker(n_calibration=36)
+    t.sensor_lost("sound")
+    t.observe("sound", True, KEY, [_cmp(False)])
+    rows = t.adapted()
+    assert len(rows) == 1
+    assert rows[0]["feature"] == "sound.rms"
+    assert rows[0]["alpha_before"] == pytest.approx(0.1)
+    assert rows[0]["alpha_now"] < 0.1
+
+
+def test_log_keeps_each_comparison_for_display():
+    t = recovery.RecoveryTracker(n_calibration=36)
+    t.sensor_lost("sound")
+    t.observe("sound", True, KEY, [recovery.Comparison("sound.rms", True, 0.1, 1.2, 1.3)])
+    entry = next(e for e in t.log if "comparisons" in e)
+    assert entry["comparisons"] == [
+        {"feature": "sound.rms", "inside": True, "error": 0.1, "estimate": 1.2, "actual": 1.3}
+    ]
+
+
 def test_returned_sensor_is_never_used_to_estimate_itself():
     with pytest.raises(ValueError, match="itself"):
         recovery.RecoveryTracker(n_calibration=36).observe(

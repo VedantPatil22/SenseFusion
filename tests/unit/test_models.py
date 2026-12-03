@@ -116,6 +116,16 @@ def test_classifier_rejects_inferred_features():
         clf.predict_proba_observed({"sound": inferred})
 
 
+def test_is_observed_accepts_only_observed_bundles():
+    from sensefusion.types import is_observed
+
+    names = features.feature_names(("sound",))
+    assert is_observed(ObservedFeatures("sound", dict.fromkeys(names, 0.0)))
+    inferred = InferredFeatures("sound", dict.fromkeys(names, 0.0), {}, {}, "history", ())
+    assert not is_observed(inferred)
+    assert not is_observed({"sound.rms": 0.0})
+
+
 def test_classifier_requires_exactly_its_modalities():
     clf = models.FaultClassifier(("vibration", "sound"), params=FAST).fit(_table())
     row = _table(split="tuning").iloc[0]

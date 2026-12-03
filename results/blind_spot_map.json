@@ -1,0 +1,216 @@
+{
+  "split": "tuning",
+  "level": 0.9,
+  "cells": {
+    "vibration": {
+      "normal": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.64,
+        "confident_wrong": 0.28,
+        "refused": 0.08,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.8,
+        "confident_wrong": 0.2,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "sound": {
+      "normal": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.2,
+        "refused": 0.8,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 0.2,
+        "confident_wrong": 0.0,
+        "refused": 0.8,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.2,
+        "confident_wrong": 0.0,
+        "refused": 0.8,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "speed": {
+      "normal": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "vibration+sound": {
+      "normal": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.64,
+        "confident_wrong": 0.36,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.8,
+        "confident_wrong": 0.2,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "vibration+speed": {
+      "normal": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.64,
+        "confident_wrong": 0.2,
+        "refused": 0.16,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.8,
+        "confident_wrong": 0.2,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "sound+speed": {
+      "normal": {
+        "singled_out": 0.08,
+        "confident_wrong": 0.0,
+        "refused": 0.92,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 0.2,
+        "confident_wrong": 0.0,
+        "refused": 0.8,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.0,
+        "confident_wrong": 0.0,
+        "refused": 1.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.2,
+        "confident_wrong": 0.0,
+        "refused": 0.8,
+        "recordings": 5,
+        "windows": 25
+      }
+    },
+    "vibration+sound+speed": {
+      "normal": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "imbalance": {
+        "singled_out": 1.0,
+        "confident_wrong": 0.0,
+        "refused": 0.0,
+        "recordings": 5,
+        "windows": 25
+      },
+      "horizontal-misalignment": {
+        "singled_out": 0.64,
+        "confident_wrong": 0.2,
+        "refused": 0.16,
+        "recordings": 5,
+        "windows": 25
+      },
+      "vertical-misalignment": {
+        "singled_out": 0.8,
+        "confident_wrong": 0.0,
+        "refused": 0.2,
+        "recordings": 5,
+        "windows": 25
+      }
+    }
+  }
+}

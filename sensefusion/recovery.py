@@ -30,6 +30,8 @@ class Comparison:
     feature: str
     inside: bool
     error: float
+    estimate: float | None = None
+    actual: float | None = None
 
 
 class RecoveryTracker:
@@ -70,6 +72,33 @@ class RecoveryTracker:
     def alpha(self, key: Key, feature: str) -> float:
         return self._alpha.get((key, feature), self.base_alpha)
 
+    def trust_table(self) -> list[dict]:
+        """Every (target, sources) pair with real comparisons so far."""
+        return [
+            {
+                "target": key[0],
+                "sources": key[1],
+                "hits": hits,
+                "compared": total,
+                "trust": (hits + 1) / (total + 2),
+            }
+            for key, (hits, total) in self._trust.items()
+        ]
+
+    def adapted(self) -> list[dict]:
+        """Range levels that recovery comparisons have changed from the starting level."""
+        return [
+            {
+                "target": key[0],
+                "sources": key[1],
+                "feature": feature,
+                "alpha_before": self.base_alpha,
+                "alpha_now": alpha,
+            }
+            for (key, feature), alpha in self._alpha.items()
+            if abs(alpha - self.base_alpha) > 1e-12
+        ]
+
     def alphas(self, key: Key, features: Sequence[str]) -> dict[str, float]:
         return {f: self.alpha(key, f) for f in features}
 
@@ -103,10 +132,21 @@ class RecoveryTracker:
             {
                 "sensor": modality,
                 "event": f"clean window {self._progress[modality]}/{REQUIRED_CLEAN}",
+                "sources": key[1],
                 "inside": hits,
                 "compared": len(comparisons),
                 "trust_before": round(before, 3),
                 "trust_after": round(self.trust(key)[0], 3),
+                "comparisons": [
+                    {
+                        "feature": c.feature,
+                        "inside": c.inside,
+                        "error": c.error,
+                        "estimate": c.estimate,
+                        "actual": c.actual,
+                    }
+                    for c in comparisons
+                ],
             }
         )
         if self._progress[modality] >= REQUIRED_CLEAN:

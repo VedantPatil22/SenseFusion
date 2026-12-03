@@ -1,12 +1,176 @@
-"""Integration tests: the Streamlit app starts and states that it replays recorded data."""
+"""Integration tests: every page loads, and Live Monitor controls change the real pipeline."""
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
-from sensefusion import config
+from sensefusion import config, models, train
+
+APP = str(config.ROOT / "app.py")
+TIMEOUT = 60
+
+needs_models = pytest.mark.skipif(
+    not (models.CLASSIFIERS_FILE.exists() and train.CALIBRATION_FILE.exists()),
+    reason="models not trained (run: python -m sensefusion.train)",
+)
 
 
-def test_app_starts_and_shows_replay_notice():
-    at = AppTest.from_file(str(config.ROOT / "app.py")).run()
+def _page(path: str) -> AppTest:
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    at.switch_page(path)
+    return at.run()
+
+
+def test_home_page_loads_with_notice_and_start_button():
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
     assert not at.exception
     assert at.title[0].value == "SenseFusion"
-    assert any("recorded lab data" in box.value for box in at.info)
+    assert any("Start the demo" in b.label for b in at.button)
+    sidebar = " ".join(m.value for m in at.sidebar.markdown)
+    assert "Recorded data replay" in sidebar and "Not a safety system" in sidebar
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_live_monitor_loads_with_a_decision_and_three_sensors():
+    at = _page("views/live_monitor.py")
+    assert not at.exception
+    html = " ".join(m.value for m in at.markdown)
+    assert "sf-tag" in html  # decision banner
+    for name in ("Vibration", "Sound", "Rotation speed"):
+        assert name in html
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_recording_names_do_not_reveal_the_true_condition():
+    at = _page("views/live_monitor.py")
+    options = " ".join(at.selectbox(key="rec_select").options).lower()
+    for cls in config.CLASSES:
+        assert cls.split("-")[0] not in options
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_disconnecting_a_sensor_changes_the_pipeline():
+    at = _page("views/live_monitor.py")
+    at.selectbox(key="fail_vibration").set_value("Disconnect").run()
+    next(b for b in at.button if b.label == "Step").click().run()
+    assert not at.exception
+    session = at.session_state["replay"]
+    r = session.last_result
+    assert "vibration" not in r.usable
+    assert r.status["vibration"] == "Missing"
+    assert "vibration" in r.inferred
+    assert r.active_model == "sound+speed"
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_simulator_is_separate_and_says_the_system_is_not_told():
+    at = _page("views/live_monitor.py")
+    html = " ".join(m.value for m in at.markdown)
+    assert "Simulator (you)" in html and "not told" in html
+    # machine condition and sensor health are two separate, clearly titled questions
+    assert "Machine assessment" in html and "Sensor health" in html
+    assert any("Mystery failure" in b.label for b in at.button)
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_mystery_failure_is_found_without_being_told():
+    at = _page("views/live_monitor.py")
+    next(b for b in at.button if b.label == "Mystery failure").click().run()
+    session = at.session_state["replay"]
+    hidden = session.mystery["sensor"]
+    # the simulator selectors are locked and do not show the answer
+    assert all(at.selectbox(key=f"fail_{m}").value == "Healthy" for m in config.MODALITIES)
+    assert all(at.selectbox(key=f"fail_{m}").disabled for m in config.MODALITIES)
+    for _ in range(3):  # replay needs one earlier window; others are found at once
+        if session.last_result.status[hidden] != "OK":
+            break
+        next(b for b in at.button if b.label == "Step").click().run()
+    assert not at.exception
+    assert session.last_result.status[hidden] != "OK"  # SenseFusion found the broken sensor
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_viewers_have_separate_sessions():
+    # SECURITY_REVIEW S8: one viewer's failures must not appear on another viewer's screen
+    a = _page("views/live_monitor.py")
+    b = _page("views/live_monitor.py")
+    a.selectbox(key="fail_sound").set_value("Disconnect").run()
+    next(x for x in a.button if x.label == "Step").click().run()
+    next(x for x in b.button if x.label == "Step").click().run()
+    assert "sound" not in a.session_state["replay"].last_result.usable
+    assert "sound" in b.session_state["replay"].last_result.usable
+    assert a.session_state["replay"] is not b.session_state["replay"]
+
+
+def _with_session(path: str, prepare=None) -> AppTest:
+    """Load Live Monitor to create this viewer's session, optionally change it, then open path."""
+    at = _page("views/live_monitor.py")
+    if prepare:
+        prepare(at.session_state["replay"])
+    at.switch_page(path)
+    return at.run()
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_estimate_page_shows_empty_state_when_all_sensors_are_healthy():
+    at = _with_session("views/estimate.py")
+    assert not at.exception
+    assert any("All sensors are healthy" in i.value for i in at.info)
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_estimate_page_shows_inferred_values_for_a_missing_sensor():
+    from sensefusion.failures import Failure, FailureKind
+
+    def prepare(s):
+        s.set_failure("sound", Failure(FailureKind.DISCONNECT))
+        s.advance()
+
+    at = _with_session("views/estimate.py", prepare)
+    assert not at.exception
+    html = " ".join(m.value for m in at.markdown)
+    assert "Inferred" in html and "≈" in html
+    assert "these values are estimates, not measurements" in html
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_recovery_page_shows_progress_and_real_comparisons():
+    from sensefusion.failures import Failure, FailureKind
+
+    def prepare(s):
+        s.set_failure("sound", Failure(FailureKind.DISCONNECT))
+        s.advance()
+        s.restore("sound")
+        s.advance()  # 1 of 3 clean windows
+
+    at = _with_session("views/recovery.py", prepare)
+    assert not at.exception
+    tracker = at.session_state["replay"].engine.tracker
+    assert tracker.progress("sound") == 1
+    assert tracker.trust_table()  # trust rows come from real comparisons
+
+
+@needs_models
+def test_blind_spot_page_traces_every_cell_to_the_results_file():
+    import json
+
+    at = _page("views/blind_spot.py")
+    assert not at.exception
+    bsm = json.loads((config.RESULTS_DIR / "blind_spot_map.json").read_text(encoding="utf-8"))
+    assert len(bsm["cells"]) == 7
+    assert all(len(v) == len(config.CLASSES) for v in bsm["cells"].values())
+
+
+@needs_models
+def test_proof_page_loads_from_results_files():
+    at = _page("views/proof.py")
+    assert not at.exception
+    assert at.title[0].value == "Proof & Limits"

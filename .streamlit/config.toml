@@ -1,0 +1,18 @@
+# Hardening for a shared or public deployment (SECURITY_REVIEW S9).
+[browser]
+gatherUsageStats = false
+
+[client]
+# Viewers see only the error type, never a traceback with file paths.
+showErrorDetails = "type"
+toolbarMode = "viewer"
+
+[server]
+enableXsrfProtection = true
+
+[theme]
+base = "light"
+primaryColor = "#1F5F8B"
+backgroundColor = "#E9EDF0"
+secondaryBackgroundColor = "#F7F9FA"
+textColor = "#1C2B34"

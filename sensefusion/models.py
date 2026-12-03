@@ -24,7 +24,7 @@ from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from sensefusion import artifacts, config, features
-from sensefusion.types import ObservedFeatures
+from sensefusion.types import ObservedFeatures, is_observed
 
 Combo = tuple[str, ...]
 CLASSIFIERS_FILE = config.ARTIFACTS_DIR / "models" / "classifiers.joblib"
@@ -101,7 +101,7 @@ class FaultClassifier:
     def predict_proba_observed(self, observed: Mapping[str, ObservedFeatures]) -> dict[str, float]:
         """Run-time path: accepts only observed features for exactly this combination."""
         for modality, bundle in observed.items():
-            if not isinstance(bundle, ObservedFeatures):
+            if not is_observed(bundle):
                 raise TypeError(
                     f"{modality}: classifier accepts observed features only, "
                     f"got {type(bundle).__name__}"

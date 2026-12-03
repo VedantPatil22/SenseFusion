@@ -94,13 +94,61 @@ demoted up to 13%; severe imbalance mistaken for a bad vibration sensor).
 6. Tests: conformal quantile on a known example; no sensors → Cannot determine; faulty return does not
    update trust; hidden signal never reaches the engine
 
-## Phase 5: pages (M1 = Home, Live Monitor, basic Proof & Limits; M2 = pages 3-5)
+## Phase 5: pages ✅ all six (M1: Home, Live Monitor, Proof & Limits; M2: pages 3-5)
+**M2 pages (4 Dec):** Inside the Estimate (inferred features with ranges, trend chart with observed
+solid / inferred dashed band, estimator importances), Recovery & Trust (progress, trust table, range
+width before/after, log with estimate vs actual per feature), Blind Spot Map (4 × 7 heatmap, metric
+selector, takeaways computed from the data, cell details, current sensor set outlined). Checked in
+a real browser with a disconnect → restore flow; 212 tests, 88% coverage.
+Blind Spot Map currently uses **tuning** data (5 recordings per cell, labelled as limited); it is
+recomputed on test after the freeze. Development result: horizontal misalignment is the weak spot
+(singled out 64%, confidently wrong 36% with vibration+sound); speed alone always refuses.
+
+**M1 checkpoint reached (4 Dec):** all six required capabilities work end to end in the app on real
+data. Checked in a real browser: disconnect → *Cannot determine* with candidates and a suggested
+sensor; amber dashed estimates with ranges; restore → *Recovering 1/3, 2/3* → OK; timed Play;
+phone width. 200 tests, 88% coverage.
+
+Found and fixed while checking in the browser: the event log revealed the true condition through
+the file path (now neutral names only, tested); impossible negative ranges for levels (clipped at
+0, tested); icon font broken by CSS; Streamlit treating `pages/` as an old-style multipage app
+(renamed `views/`); a dev-server reload breaking the provenance type check (now checks provenance,
+not class identity, tested).
+
+Demo recordings: tuning + calibration (never used for training). **Switch to test recordings after
+the Phase 6 design freeze.**
+
 1. Streamlit multipage with `st.navigation`; replay with a timed fragment; models cached
 2. Controls wired to the real engine; Evaluation view hidden by default
 3. `.streamlit/config.toml` hardening (S9); session isolation test (S8)
 4. Tests: every page loads with `AppTest`; controls change engine state
 
 **M1 checkpoint:** all six required capabilities work end to end in the app on real data.
+
+## First-time-user pass and history estimate ✅ (4 Dec, before the freeze)
+Asked for after reviewing the site as a newcomer. Built test-first and checked in the browser by
+starting from Home as a first-time visitor:
+- **Simulator panel** separate from the system's output, stating that SenseFusion is not told what
+  you choose; failure controls removed from the sensor panels.
+- **Mystery failure:** breaks one random sensor in a random way without saying which; selectors
+  lock and show nothing; the answer is revealed only in the Evaluation view. In the browser check it
+  injected packet loss on vibration and SenseFusion reported "Vibration: samples lost" on its own.
+- **Guide strip** that says what just happened and links the right page (`hints.py`, unit-tested).
+- **How to read this screen** (open on the first visit) with a glossary; tooltips on labels.
+- **History estimate** (problem statement's "historical context"): the sensor's own last healthy
+  reading, up to 4 windows old, chosen per feature against the other-sensor estimate by tuning
+  error; calibrated ranges per gap age; cleared on a new recording, kept across loops; also fills the
+  "no sensor left" case. Measured (tuning, error ÷ training-average error): vibration 0.20 vs 0.65
+  from other sensors; sound 0.10-0.17 vs 0.41; speed ≈0.00 vs 0.07. **Caveat shown on the site:**
+  lab recordings are steady for 4.9 s, so history is unrealistically strong here.
+
+## Clarity pass ✅ (4 Dec, after user review of the Live Monitor)
+Problem seen: "Likely imbalance" with all sensors OK read as a contradiction, because the guide strip
+said "Everything looks healthy" and the next action said "Follow normal inspection procedure".
+Fixed: separate *Machine assessment* and *Sensor health* sections; plain explanation under the
+verdict; condition-specific next actions (`decision.CONDITION_ACTION`); guide strip says the sensors
+are working; quality score in words; Home page map and condition glossary; intro on every page.
+Tests first (`test_decision.py`, `test_hints.py`, `test_app.py`); checked in the browser.
 
 ## Phase 6: evaluation and tests (M2)
 1. `python -m sensefusion.evaluate` writes `results/metrics.json` with provenance (S13)

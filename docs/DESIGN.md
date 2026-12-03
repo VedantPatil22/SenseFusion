@@ -47,6 +47,25 @@ Ranges are "estimated range", fault sets are "candidates", quality scores are "q
 Every page: sidebar navigation, a "Recorded data replay" badge, a "Not a safety system" notice, and shared
 session state.
 
+## Live Monitor layout (after the first-time-user pass)
+Top to bottom: replay controls; *How to read this screen* (open on the first visit, with the
+glossary); **Simulator (you)** in its own bordered panel with Mystery failure and Restore all; a
+**guide strip** saying what just happened with a link to the right page; **What SenseFusion works
+out**: the decision tag, the three sensor panels (no controls inside), how the assessment was made,
+the event log; the Evaluation view (hidden truth, mystery reveal) last.
+
+## Clarity rules (after user review, 4 Dec)
+- **Machine condition and sensor health are two different questions** and are always titled
+  separately: *Machine assessment* (the tag) and *Sensor health* (the panels). Text never says
+  "everything is healthy" when it means the sensors.
+- The tag carries a one-sentence plain explanation of the verdict and a **condition-specific next
+  action** (normal: no action; imbalance: check rotor balance; misalignment: check shaft alignment
+  and coupling). These are general pointers, not safety instructions.
+- Numbers get words: quality score is shown as "typical / less typical / unusual" with the value;
+  "model score", not "model output".
+- Every page opens with one line saying what it shows; Home has a "Where to go" map of all pages
+  and the four machine conditions in plain words.
+
 ## Empty, loading and error states
 - No failure active on page 3: "All sensors healthy. Break one on Live Monitor."
 - Models not trained yet: a clear message with the command to run, not a traceback.

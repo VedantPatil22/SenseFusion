@@ -18,6 +18,42 @@ from sensefusion.types import Decision, SensorStatus
 
 CANNOT = "Cannot determine"
 
+# What to do next for each condition (general maintenance pointers, not safety instructions).
+CONDITION_ACTION = {
+    "normal": "No action needed; keep monitoring",
+    "imbalance": "Plan an inspection for imbalance: check rotor balance and loose or missing parts",
+    "horizontal-misalignment": "Plan an inspection of shaft alignment (horizontal offset) and the "
+    "coupling",
+    "vertical-misalignment": "Plan an inspection of shaft alignment (vertical offset) and the "
+    "coupling",
+}
+# One plain sentence a non-specialist can read under the verdict.
+CONDITION_EXPLANATION = {
+    "normal": "The machine runs as it does when nothing is wrong: no sign of the three faults "
+    "SenseFusion knows.",
+    "imbalance": "The rotor is probably out of balance (its mass is uneven), which makes the "
+    "machine shake once per turn.",
+    "horizontal-misalignment": "The two shafts are probably offset sideways, which strains the "
+    "coupling and bearings.",
+    "vertical-misalignment": "The two shafts are probably offset up or down, which strains the "
+    "coupling and bearings.",
+}
+
+
+def explain(outcome: str, candidates) -> str:
+    """One plain sentence explaining a verdict."""
+    if outcome.startswith(CANNOT):
+        if not candidates:
+            return (
+                "There is no usable evidence: no sensor is working well enough to judge the "
+                "machine."
+            )
+        return (
+            "The evidence fits more than one condition, so SenseFusion does not guess. "
+            "Another sensor or a manual inspection can settle it."
+        )
+    return CONDITION_EXPLANATION.get(candidates[0], "")
+
 
 def _evidence(usable: Sequence[str], total: int) -> str:
     n = len(usable)
@@ -55,13 +91,14 @@ def decide(
     cls = candidates[0]
     not_ok = [m for m, s in statuses.items() if s is not SensorStatus.OK]
     if not_ok:
+        action = CONDITION_ACTION[cls]
         return Decision(
             f"Likely {cls}, verify manually",
             candidates,
             evidence,
-            f"Inspect the machine; repair the {', '.join(not_ok)} sensor",
+            f"{action}; also repair the {', '.join(not_ok)} sensor",
         )
-    return Decision(f"Likely {cls}", candidates, evidence, "Follow normal inspection procedure")
+    return Decision(f"Likely {cls}", candidates, evidence, CONDITION_ACTION[cls])
 
 
 def _singles_out(

@@ -275,6 +275,107 @@ def uncertainty_report(table, classifiers, estimators, calib, split: str = "tuni
     return out
 
 
+BLIND_SPOT_REPORT = config.RESULTS_DIR / "blind_spot_map.json"
+HISTORY_REPORT = config.RESULTS_DIR / "history_metrics.json"
+
+
+def history_report(calib) -> dict:
+    """Tuning error of the history estimate by gap age vs the best other-sensor estimate, each as
+    a median over features of MAE / training-average MAE (1.0 = no better than the average)."""
+    out = {"split": "tuning", "targets": {}}
+    for m in config.MODALITIES:
+        avg = calib.average_tuning_mae[m]
+        ratios = {
+            "+".join(k[1]): float(np.median([calib.cross_tuning_mae[k][f] / avg[f] for f in avg]))
+            for k in calib.cross_tuning_mae
+            if k[0] == m
+        }
+        best = min(ratios, key=ratios.get)
+        out["targets"][m] = {
+            "best_other_sensors": best,
+            "other_sensors_ratio": round(ratios[best], 3),
+            "history_ratio_by_age": {
+                str(a): round(
+                    float(np.median([calib.history_tuning_mae[(m, a)][f] / avg[f] for f in avg])), 3
+                )
+                for a in range(1, uncertainty.MAX_HISTORY_AGE + 1)
+            },
+        }
+    return out
+
+
+def blind_spot_map(table, classifiers, calib, split: str = "tuning") -> dict:
+    """Per condition and sensor combination: share of windows singled out correctly, confidently
+    wrong (a one-class answer that is wrong) and refused (Cannot determine). Guide 3.10.
+
+    Development version on tuning; the final map is computed on test after the design freeze.
+    """
+    check_split_allowed(split)
+    rows = table[table["split"] == split]
+    out = {"split": split, "level": calib.level, "cells": {}}
+    for combo, clf in classifiers.items():
+        proba = clf.predict_proba_table(rows)
+        sets = pd.Series(
+            [
+                uncertainty.fault_set(proba.loc[i].to_dict(), calib.class_thresholds[combo])
+                for i in rows.index
+            ],
+            index=rows.index,
+        )
+        by_class = {}
+        for cls in config.CLASSES:
+            mask = rows["class"] == cls
+            s = sets[mask]
+            single = s.map(len) == 1
+            right = s.map(lambda fs, c=cls: fs == (c,))
+            by_class[cls] = {
+                "singled_out": round(float(right.mean()), 4),
+                "confident_wrong": round(float((single & ~right).mean()), 4),
+                "refused": round(float((~single).mean()), 4),
+                "recordings": int(rows.loc[mask, "path"].nunique()),
+                "windows": int(mask.sum()),
+            }
+        out["cells"][models.combo_name(combo)] = by_class
+    return out
+
+
+def blind_spot_takeaways(bsm: dict) -> list[str]:
+    """Plain-language findings computed from the map (never written by hand)."""
+    cells = bsm["cells"]
+
+    def name(cls: str) -> str:
+        return cls.replace("-", " ")
+
+    notes = []
+    for combo, by_class in cells.items():
+        refused = np.mean([c["refused"] for c in by_class.values()])
+        if refused >= 0.95:
+            notes.append(
+                f"With {combo} alone the system refuses {refused:.0%} of the time: these sensors "
+                "cannot single out any condition, so it says so instead of guessing."
+            )
+    mean_right = {
+        combo: np.mean([c["singled_out"] for c in bc.values()]) for combo, bc in cells.items()
+    }
+    top = max(mean_right.values())
+    best = [c for c, v in mean_right.items() if abs(v - top) < 1e-9]
+    label = f"{', '.join(best)} (tied)" if len(best) > 1 else best[0]
+    notes.append(
+        f"Best sensor set: {label}, which singles out the correct condition in "
+        f"{top:.0%} of windows on average."
+    )
+    combo, cls, cell = max(
+        ((co, cl, ce) for co, bc in cells.items() for cl, ce in bc.items()),
+        key=lambda x: x[2]["confident_wrong"],
+    )
+    if cell["confident_wrong"] > 0:
+        notes.append(
+            f"Riskiest cell: {name(cls)} with {combo}, confidently wrong in "
+            f"{cell['confident_wrong']:.0%} of windows."
+        )
+    return notes
+
+
 def consistency_report(eng, splits: pd.DataFrame, calib) -> dict:
     """Engine-level check on calibration windows **not** used to build the ranges: false alarms on
     clean data, and how often a noisy microphone is now excluded (SECURITY_REVIEW S24)."""
@@ -341,8 +442,24 @@ def main() -> None:
     parser.add_argument(
         "--what",
         nargs="+",
-        choices=("classify", "health", "reconstruct", "uncertainty", "consistency"),
-        default=["classify", "health", "reconstruct", "uncertainty", "consistency"],
+        choices=(
+            "classify",
+            "health",
+            "reconstruct",
+            "uncertainty",
+            "consistency",
+            "blindspot",
+            "history",
+        ),
+        default=[
+            "classify",
+            "health",
+            "reconstruct",
+            "uncertainty",
+            "consistency",
+            "blindspot",
+            "history",
+        ],
     )
     args = parser.parse_args()
     check_split_allowed(args.split)
@@ -411,6 +528,30 @@ def main() -> None:
                 f"{r['worst_feature_coverage']:.3f}), width {r['mean_width_in_train_std']:.2f} "
                 f"train std, {r['features']} features"
             )
+
+    if "history" in args.what:
+        rep = history_report(artifacts.load_artifact(train.CALIBRATION_FILE))
+        HISTORY_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print("\nhistory vs other sensors (tuning; error / training-average error):")
+        for m, r in rep["targets"].items():
+            print(
+                f"{m:10s} other sensors ({r['best_other_sensors']}) {r['other_sensors_ratio']:.2f}"
+                f"; history by age {r['history_ratio_by_age']}"
+            )
+
+    if "blindspot" in args.what:
+        rep = blind_spot_map(
+            table, models.load_classifiers(), artifacts.load_artifact(train.CALIBRATION_FILE)
+        )
+        BLIND_SPOT_REPORT.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+        print(f"\nblind spot map on {rep['split']}: share singled out correctly")
+        for combo, by_class in rep["cells"].items():
+            print(
+                f"{combo:24s} "
+                + " ".join(f"{c[:5]} {v['singled_out']:.2f}" for c, v in by_class.items())
+            )
+        for note in blind_spot_takeaways(rep):
+            print(f"- {note}")
 
     if "consistency" in args.what:
         from sensefusion import engine

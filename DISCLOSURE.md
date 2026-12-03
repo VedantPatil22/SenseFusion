@@ -26,6 +26,10 @@ as the SNH '26 rules require. It is updated at each phase.
 
 - **Extra failure type "Replay"** (not in the guide): replays an earlier healthy window. It is used to
   test the replay-spoofing check (docs/SECURITY_REVIEW.md S2).
+- **History estimate:** uses the sensor's own last healthy reading for up to 4 windows. Lab recordings
+  are steady, so it is more accurate here than it would be on a real machine (shown on the site).
+- **Mystery failures** are drawn from failure types the system was measured to catch; mild
+  microphone noise is excluded (stated on the site).
 - **Sensor failures are simulated.** All failures shown are injected by software into recorded lab data;
   none are real sensor faults.
 
@@ -34,14 +38,20 @@ numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, scikit-learn 1.9.1, streamlit 1.68.0, p
 joblib 1.6.0, pyarrow (Parquet cache and fast CSV parsing, installed with pandas). Development:
 pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6. Exact versions of everything: `requirements-lock.txt`.
 
+## Fonts and UI
+- Barlow and Barlow Semi Condensed (Jeremy Tribby, SIL Open Font License), loaded from Google Fonts.
+- Plotly (MIT) for charts; Streamlit (Apache 2.0) for the web app.
+
 ## Models
-No pretrained models are used. All models (random forests, isolation forests) are trained in this
-project on the data above.
+No pretrained models are used. All models (random forests) are trained in this project on the
+data above. Isolation forests for the unfamiliar-input check are planned (M2).
 
 ## AI tools
 - **Claude Code** (Anthropic, model Claude Opus 5.5), used for planning, code, tests and documentation
   under the participant's direction. The participant reviews each phase.
 - Planning chat with Claude before the build (design document `SENSEFUSION_BUILD_GUIDE.md`).
 
-## Plugins
-None installed so far.
+## Plugins and skills
+- **frontend-design** (Anthropic Claude Code skill), used in Phase 5 for the visual design plan
+  (palette, type, layout). The design was then built by hand in Streamlit.
+- No other plugins installed.

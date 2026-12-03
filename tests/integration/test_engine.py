@@ -73,6 +73,75 @@ def test_disconnected_vibration_is_inferred_and_model_switches(eng, windows):
     assert "vibration" not in r.observed
 
 
+def test_ranges_of_non_negative_features_never_go_below_zero(eng, windows):
+    eng.reset()
+    r = _replay(eng, windows, 2, {"vibration": Failure(FailureKind.DISCONNECT)})[-1]
+    est = r.inferred["vibration"]
+    for f, lo in est.lower.items():
+        if engine.is_non_negative(f):
+            assert lo >= 0.0, f
+    assert engine.is_non_negative("vibration.underhang_radial.rms")
+    assert not engine.is_non_negative("vibration.underhang_radial.band_0_200")
+
+
+def test_replay_history_keeps_inferred_ranges_for_the_trend_chart(eng):
+    from sensefusion import replay
+
+    eng.reset()
+    session = replay.ReplaySession(eng, replay.demo_recordings(data.load_splits())[:1])
+    session.set_failure("speed", Failure(FailureKind.DISCONNECT))
+    session.advance()
+    entry = session.history[-1]
+    assert "speed" in entry["inferred"]
+    assert set(entry["inferred_lower"]["speed"]) == set(entry["inferred"]["speed"])
+    assert "speed" not in entry["observed"]
+
+
+def test_history_fills_in_when_no_other_sensor_is_left(eng, windows):
+    eng.reset()
+    eng.step(_split(windows[0]))  # one healthy window: history now holds all three sensors
+    r = eng.step({m: None for m in config.MODALITIES})
+    assert r.decision.outcome == "Cannot determine"  # estimates are never evidence
+    for m in config.MODALITIES:
+        est = r.inferred[m]
+        assert est.estimator == "history" and est.sources == ()
+        assert est.history_age_s == pytest.approx(config.WINDOW_SECONDS)
+        assert set(est.feature_estimator.values()) == {"history"}
+
+
+def test_history_expires_after_the_calibrated_age(eng, windows):
+    from sensefusion import uncertainty
+
+    eng.reset()
+    eng.step(_split(windows[0]))
+    for _ in range(uncertainty.MAX_HISTORY_AGE + 1):
+        r = eng.step({m: None for m in config.MODALITIES})
+    assert r.inferred == {}  # too old to calibrate: no estimate rather than a stale one
+
+
+def test_loop_keeps_history_but_new_recording_clears_it(eng, windows):
+    eng.reset()
+    eng.step(_split(windows[0]))
+    eng.loop_restart()
+    assert eng.step({m: None for m in config.MODALITIES}).inferred
+    eng.reset()
+    eng.step(_split(windows[0]))
+    eng.new_recording()
+    assert eng.step({m: None for m in config.MODALITIES}).inferred == {}
+
+
+def test_estimator_is_chosen_per_feature_between_history_and_other_sensors(eng, windows):
+    eng.reset()
+    eng.step(_split(windows[0]))
+    r = _replay(eng, windows[1:], 1, {"vibration": Failure(FailureKind.DISCONNECT)})[-1]
+    est = r.inferred["vibration"]
+    assert est.sources == ("sound", "speed")
+    assert set(est.feature_estimator.values()) <= {"history", "cross-sensor"}
+    assert est.estimator in {"history", "cross-sensor", "mixed"}
+    known = [f for f in est.values if f in est.lower]
+    assert known and all(est.lower[f] <= est.values[f] <= est.upper[f] for f in known)
+
+
 def test_no_sensors_cannot_determine(eng, windows):
     eng.reset()
     off = {m: Failure(FailureKind.DISCONNECT) for m in config.MODALITIES}

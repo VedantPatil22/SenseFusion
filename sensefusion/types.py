@@ -62,6 +62,20 @@ class ObservedFeatures:
     provenance: Provenance = field(default=Provenance.OBSERVED, init=False)
 
 
+def is_observed(bundle: object) -> bool:
+    """True only for an observed-features bundle.
+
+    Checks the provenance the bundle carries rather than class identity, so the guard still works
+    when a development server reloads modules and two copies of these classes exist. An inferred
+    bundle carries provenance "Inferred" and is always refused.
+    """
+    provenance = getattr(bundle, "provenance", None)
+    return (
+        type(bundle).__name__ == "ObservedFeatures"
+        and getattr(provenance, "value", None) == Provenance.OBSERVED.value
+    )
+
+
 @dataclass(frozen=True)
 class InferredFeatures:
     """Estimated features of a missing or degraded sensor. Display only, never evidence.
@@ -75,9 +89,10 @@ class InferredFeatures:
     values: Mapping[str, float]
     lower: Mapping[str, float]
     upper: Mapping[str, float]
-    estimator: Literal["cross-sensor", "history"]
+    estimator: Literal["cross-sensor", "history", "mixed"]
     sources: tuple[str, ...]
     history_age_s: float | None = None
     label: Literal["Estimate usable", "Verify manually", "Unknown"] = "Verify manually"
     unknown_features: tuple[str, ...] = ()
+    feature_estimator: Mapping[str, str] = field(default_factory=dict)  # feature -> its source
     provenance: Provenance = field(default=Provenance.INFERRED, init=False)
