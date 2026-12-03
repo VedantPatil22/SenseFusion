@@ -42,10 +42,11 @@ Phase reports show the red run and the green run, so the order can be checked.
 | Detection is never told which failure was injected | `tests/unit/test_health.py::test_detector_is_never_told_which_failure_was_injected` | ✅ Phase 3 |
 | Degraded sensors are excluded from inference | `tests/unit/test_health.py::test_some_lost_packets_degrade_the_sensor` | ✅ Phase 3 |
 | Estimates are labelled Inferred; estimators refuse inferred inputs | `tests/unit/test_reconstruct.py` | ✅ Phase 3 |
-| Hidden signal never reaches inference | `tests/unit/test_engine.py` | Phase 4 |
-| Conformal quantile on a small known example | `tests/unit/test_uncertainty.py` | Phase 4 |
-| No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py` | Phase 4 |
-| Faulty returned sensor does not update trust | `tests/unit/test_recovery.py` | Phase 4 |
+| Hidden signal never reaches inference | `tests/unit/test_engine_contract.py` (the engine cannot receive it) | ✅ Phase 4 |
+| Conformal quantile on a small known example | `tests/unit/test_uncertainty.py` (including the 9.000000000000002 float trap) | ✅ Phase 4 |
+| No sensors gives Unknown / Cannot determine | `tests/unit/test_decision.py`, `tests/integration/test_engine.py` | ✅ Phase 4 |
+| Faulty returned sensor does not update trust | `tests/unit/test_recovery.py`, `tests/integration/test_engine.py` | ✅ Phase 4 |
+| Classifier only receives observed features in the live pipeline | `tests/integration/test_engine.py::test_classifier_only_ever_receives_observed_features` | ✅ Phase 4 |
 | Each page loads | `tests/integration/test_app.py` | Phase 5 |
 
 ## Debugging guide

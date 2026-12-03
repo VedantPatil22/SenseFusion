@@ -4,6 +4,8 @@ Steps:
   classifiers  7 fault classifiers (grouped-CV hyperparameters on train)      ~2.5 min
   health       health-check thresholds from train + tuning windows, all 4 conditions
   reconstruct  9 cross-sensor estimators (fit on train, skill assessed on tuning)
+  calibrate    conformal ranges and fault-set thresholds (calibration), consistency thresholds and
+               sensor-suggestion table (tuning)
 
 All outputs go to artifacts/models/ and are listed with hashes in its manifest.json.
 """
@@ -17,12 +19,13 @@ from collections.abc import Iterator
 
 import pandas as pd
 
-from sensefusion import artifacts, config, data, dataset, health, models, reconstruct
+from sensefusion import artifacts, config, data, dataset, health, models, reconstruct, uncertainty
 
 HEALTH_FILE = config.ARTIFACTS_DIR / "models" / "health.joblib"
 RECONSTRUCT_FILE = config.ARTIFACTS_DIR / "models" / "reconstruct.joblib"
+CALIBRATION_FILE = config.ARTIFACTS_DIR / "models" / "calibration.joblib"
 HEALTH_SPLITS = ("train", "tuning")  # guide 3.4: thresholds from train and tuning recordings
-STEPS = ("classifiers", "health", "reconstruct")
+STEPS = ("classifiers", "health", "reconstruct", "calibrate")
 
 
 def _windows(paths: list[str]) -> Iterator:
@@ -67,6 +70,20 @@ def main() -> None:
         bank = reconstruct.train_estimators(table)
         artifacts.save_artifact(bank, RECONSTRUCT_FILE)
         print(f"reconstruction: {len(bank)} estimators ({time.perf_counter() - start:.1f} s)")
+
+    if "calibrate" in steps:
+        start = time.perf_counter()
+        calib = uncertainty.fit_calibration(
+            table,
+            models.load_classifiers(),
+            artifacts.load_artifact(RECONSTRUCT_FILE),
+        )
+        artifacts.save_artifact(calib, CALIBRATION_FILE)
+        print(
+            f"calibration: {len(calib.fitted_on)} recordings (1 window each), "
+            f"{len(calib.class_thresholds)} fault-set models, "
+            f"{len(calib.feature_errors)} range sets ({time.perf_counter() - start:.1f} s)"
+        )
 
 
 if __name__ == "__main__":

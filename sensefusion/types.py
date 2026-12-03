@@ -39,6 +39,17 @@ class HealthReport:
 
 
 @dataclass(frozen=True)
+class Decision:
+    """What the technician sees first: outcome, evidence level and next action (guide 3.8)."""
+
+    outcome: str  # "Likely imbalance" | "Likely imbalance, verify manually" | "Cannot determine"
+    candidates: tuple[str, ...]
+    evidence: str
+    next_action: str
+    suggested_sensor: str | None = None
+
+
+@dataclass(frozen=True)
 class ObservedFeatures:
     """Features computed from a sensor that passed its health checks.
 

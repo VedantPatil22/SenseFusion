@@ -1,6 +1,10 @@
 {
   "feature_fingerprint": "96207e89348838ea",
   "files": {
+    "calibration.joblib": {
+      "bytes": 96595,
+      "sha256": "a32c26ba2c10f495fe5870623818db1bf4153a1211654c368feb9d8137353fc8"
+    },
     "classifiers.joblib": {
       "bytes": 13117100,
       "sha256": "d0775814c429ef3ad7b795ca8710c2c375b29c35932c2725d6339f8ffd0001c0"

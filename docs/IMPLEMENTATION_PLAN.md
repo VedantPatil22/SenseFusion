@@ -63,7 +63,23 @@ Result (calibration split, 36 recordings, which the thresholds never saw):
 5. Tests: detector signature has no failure argument; degraded sensors return no features; estimates are
    `InferredFeatures`; estimators refuse inferred inputs; fit only on train
 
-## Phase 4: uncertainty, refusal, recovery (M1 part)
+## Phase 4: uncertainty, refusal, recovery ✅ (M1 part)
+Results (fault sets and ranges on tuning, 20 recordings; consistency on 144 calibration windows not
+used for the ranges). Target level 90%; measured, not promised:
+- 3-sensor fault sets: coverage 0.86, correct single answer 0.86, **confident-wrong 0.05** (was 0.10
+  as plain accuracy errors), refused 0.09, 0 missed faults, 0 false alarms.
+- Vibration alone: confident-wrong 0.12, 3 faults called normal. Sound alone refuses 85%; speed alone
+  refuses 100% and is never confidently wrong.
+- Feature-range coverage 0.86 to 0.94 per estimator; worst single feature 0.67.
+- Consistency check: noisy microphone now excluded in 100% of medium/strong-noise windows (was 5%
+  and 8%), 9% mild; healthy sensors wrongly demoted 0%; clean microphone excluded 2.8%.
+- Engine: about 85 ms per window with all sensors.
+
+Changes made while building (all tested): consistency compares against **one other sensor at a
+time**; only **informative** estimators (median tuning skill ≥ 0.5) may judge; **at most one**
+sensor demoted per window when three are healthy. Each fixed a measured problem (healthy sensors
+demoted up to 13%; severe imbalance mistaken for a bad vibration sensor).
+
 0. **Cross-sensor consistency check (approved 3 Dec):** after the conformal ranges exist, compare
    each OK sensor's observed features with the estimate from the other OK sensors; if too many
    features fall outside their calibrated range, mark the sensor Degraded ("inconsistent with other
