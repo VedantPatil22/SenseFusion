@@ -49,6 +49,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 ## Documentation
 | Document | Contents |
 |---|---|
+| [Demo guide](docs/DEMO_GUIDE.md) | How to run and use the website, every block on every page explained in plain words |
 | [Product plan](docs/PRODUCT_PLAN.md) | Problem, user, features by milestone, success measures, judging map |
 | [Design](docs/DESIGN.md) | UX principles, Observed / Inferred / Unknown visual language, pages |
 | [Architecture](docs/ARCHITECTURE.md) | Pipeline, modules, internal API, storage, API, authentication, agents, MCP, integrations |
