@@ -50,6 +50,37 @@ When a sensor disconnects or gets noisy, SenseFusion:
 4. answers **Cannot determine** when the evidence is too weak, and suggests which sensor to restore,
 5. checks its own estimates against the real readings when the sensor returns.
 
+## What makes it different
+- **Estimates cannot reach the verdict, by construction.** The fault classifier accepts only data
+  marked as observed and raises an error on anything else (`FaultClassifier.predict_proba_observed`,
+  tested in `test_classifier_only_ever_receives_observed_features`). The amber estimates are shown
+  to the technician only.
+- **"Cannot determine" has a measured error rate.** Candidate sets are calibrated to contain the
+  true condition 90% of the time. With vibration lost, it refused in 85% of seconds on held-out
+  recordings and gave a confident wrong answer in 4%.
+- **The results were measured once.** Before the test recordings were opened, the decision code,
+  the split and the trained models were frozen with SHA-256 hashes (commit `d6b0fd8`). The test set
+  was then opened a single time, logged in `results/test_runs.json`, and any later change to the
+  design locks it again.
+- **The Blind Spot Map** shows, for each of the 7 possible sets of working sensors, which machine
+  conditions it can still tell apart, so a technician knows what a failure costs before it happens.
+- **A blind test you can run yourself:** *Mystery failure* breaks a random sensor without telling
+  you or the system, and the Evaluation view reveals afterwards whether it found the right one.
+- **The weak results are published with the strong ones.** With vibration and sound working,
+  filling in the lost speed reading scored 97% against our 92%, and horizontal misalignment is
+  singled out in only 56% of seconds. Both are on the *Proof & Limits* page.
+
+## Built with
+- **Python 3.12**, **scikit-learn** (random forests; split-conformal ranges and candidate sets),
+  **NumPy**, **SciPy**, **pandas**
+- **Streamlit** (web app) and **Plotly** (charts); fonts: Barlow (SIL Open Font License), self-hosted
+- **pytest** and **ruff** for tests and linting
+- **Data:** [MaFaulDa](https://www02.smt.ufrj.br/~offshore/mfs/page_01.html), Federal University
+  of Rio de Janeiro: 196 of its 1,951 lab recordings
+- **AI assistance:** Claude Code (Anthropic) was used for planning, code, tests and documentation,
+  under the participant's direction. Details, with every library and tool, are in
+  [DISCLOSURE.md](DISCLOSURE.md).
+
 ## Setup (Windows, Python 3.12)
 Python 3.12 is required. If you use [uv](https://docs.astral.sh/uv/):
 ```powershell

@@ -68,7 +68,13 @@ per sensor by the health checks' `typical` test.
   under the participant's direction. The participant reviews each phase.
 - Planning chat with Claude before the build (design document `SENSEFUSION_BUILD_GUIDE.md`).
 
-## Plugins and skills
+## Plugins, skills and helper tools
 - **frontend-design** (Anthropic Claude Code skill), used in Phase 5 for the visual design plan
   (palette, type, layout). The design was then built by hand in Streamlit.
-- No other plugins installed.
+- **unslop** (Claude Code skill), used on 4 December 2026 to review the site's wording for
+  repetitive or formulaic phrasing; edits were made by hand and checked.
+- **Playwright** (browser automation, via a Claude Code plugin), used to take the screenshots in
+  `docs/images/` and for checks in a real browser. Not part of the app.
+- **Firecrawl** (web reading tool), used once to read the official MaFaulDa pages for their terms.
+- **uv** (Astral), used to create the Python environment and the hashed lock file.
+- Pillow (already installed with Streamlit) was used to crop the README screenshots.
