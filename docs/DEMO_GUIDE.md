@@ -65,7 +65,7 @@ Three perfectly working sensors can still report a faulty machine.
 | Block | What it does |
 |---|---|
 | **Page list**: Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits | Moves between pages. Your replay keeps its state when you switch pages: the broken sensor stays broken, and the estimate pages show the same moment. |
-| **Replay line** (small dot plus "Replaying lab data with injected failures") | An honesty notice. It changes nothing. It is there so nobody mistakes the demo for a live machine. |
+| **Replay line** (small dot plus "Replaying lab recordings (MaFaulDa). Failures are injected on purpose.") | An honesty notice. It changes nothing. It is there so nobody mistakes the demo for a live machine. |
 
 ---
 

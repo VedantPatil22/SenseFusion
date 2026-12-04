@@ -26,7 +26,7 @@ def test_home_page_loads_with_notice_and_start_button():
     assert [b.label for b in at.button].count("Start the demo") == 1  # one clear action
     # Guide section 4 and CLAUDE.md rule 8: the replay notice is on every page (in the sidebar).
     sidebar = " ".join(m.value for m in at.sidebar.markdown)
-    assert "Replaying lab data with injected failures" in sidebar  # both halves of rule 8
+    assert "Replaying lab recordings" in sidebar and "injected on purpose" in sidebar
     assert "safety" not in sidebar.lower()  # stated once, in the Proof & Limits limitations
     proof = _page("views/proof.py")
     assert "not a safety system" in " ".join(m.value for m in proof.markdown).lower()
