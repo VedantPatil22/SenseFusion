@@ -71,4 +71,21 @@ Phase reports show the red run and the green run, so the order can be checked.
 | Streamlit page error | Check the terminal running Streamlit | `.venv\Scripts\python -m streamlit run app.py --logger.level=debug` |
 | Slow replay | Feature extraction per window | Timing panel on Live Monitor; `python -m cProfile` on `engine.step` |
 
+## Fresh-environment check (Phase 7, 4 December 2026)
+Run to show the project works from the repository alone, on a machine state nobody tuned:
+
+1. `git clone` of commit 234492a into an empty folder; only `data/` linked in (it is never committed).
+2. New Python 3.12 environment: `pip install --require-hashes -r requirements-lock.txt` (every package hash-checked).
+3. `python -m sensefusion.dataset` (29 s) and `python -m sensefusion.train` (2 min 47 s): models rebuilt from scratch.
+4. `ruff check .`: clean. `pytest`: all tests passed.
+5. `python -m sensefusion.evaluate` (2 min 21 s): every development result file came out **identical** to the committed one (only line endings differed).
+6. All six pages opened without an exception.
+
+**Reproducibility, measured.** Retrained classifiers keep the same settings and cross-validation scores,
+and give the same answer for all 980 windows. Their probabilities differ by at most 4×10⁻¹⁶
+(floating-point rounding when the forest averages its trees in parallel), so the saved model files are
+not byte-identical. The design freeze compares exact SHA-256 hashes, so it treats rebuilt models as a
+change and keeps the test set locked. That is the intended, strict behaviour; the frozen models are the
+ones in this repository's manifest.
+
 Debug with a failing test first: reproduce the bug as a test, then fix it, so it cannot return.

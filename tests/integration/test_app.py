@@ -287,3 +287,38 @@ def test_proof_page_opens_with_a_plain_summary():
         pytest.skip("final evaluation not run yet")
     at = _page("views/proof.py")
     assert any("In short" in s.value for s in at.subheader)
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_simulator_still_shows_the_failure_after_visiting_another_page():
+    # Streamlit drops a page's widget values when another page is shown. Coming back, the
+    # Simulator must show the failure that is really active, so "Healthy" can restore it.
+    at = _page("views/live_monitor.py")
+    at.selectbox(key="fail_vibration").set_value("Disconnect").run()
+    at.selectbox(key="fail_sound").set_value("Noise").run()
+    at.slider(key="level_sound").set_value(2.5).run()
+    at.switch_page("views/estimate.py").run()
+    at.switch_page("views/live_monitor.py").run()
+    assert not at.exception
+    assert at.selectbox(key="fail_vibration").value == "Disconnect"
+    assert at.selectbox(key="fail_sound").value == "Noise"
+    assert at.slider(key="level_sound").value == 2.5
+    at.selectbox(key="fail_vibration").set_value("Healthy").run()
+    next(b for b in at.button if b.label == "Step").click().run()
+    status = " ".join(m.value for m in at.markdown if "sf-statusbar" in m.value)
+    assert "Missing" not in status  # vibration came back (Recovering or OK)
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_packet_loss_applies_the_level_the_slider_shows():
+    at = _page("views/live_monitor.py")
+    at.selectbox(key="fail_speed").set_value("Packet loss").run()
+    shown = at.slider(key="level_speed").value
+    assert shown == pytest.approx(0.2)
+    assert at.session_state["replay"].failures["speed"].level == pytest.approx(shown)
+    next(b for b in at.button if b.label == "Step").click().run()
+    status = " ".join(m.value for m in at.markdown if "sf-statusbar" in m.value)
+    # 20% of samples lost is Degraded; 100% (the old bug) would be Missing
+    assert 'Rotation speed <span class="sf-status bad">⚠ Degraded' in status

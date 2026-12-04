@@ -1,7 +1,6 @@
 """Page 1: Home. A judge should understand the project, and find where to check it, in a minute."""
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from sensefusion import pipeline_animation
 
@@ -19,7 +18,7 @@ cta.caption("Takes about two minutes. Nothing to install.")
 
 # --- the story in motion -------------------------------------------------------------------
 st.subheader("See it in 12 seconds")
-components.html(pipeline_animation.HTML, height=345)
+st.iframe(pipeline_animation.HTML, height=345)  # our own fixed HTML, never user input
 with st.expander("Same idea as a still diagram"):
     st.graphviz_chart(
         """

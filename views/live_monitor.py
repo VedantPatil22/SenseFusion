@@ -16,6 +16,7 @@ FAILURES = {
     "Stuck": FailureKind.STUCK,
     "Packet loss": FailureKind.PACKET_LOSS,
 }
+DEFAULT_LEVEL = {FailureKind.NOISE: 1.0, FailureKind.PACKET_LOSS: 0.2}  # what a new slider shows
 CHART_CHANNEL = {"vibration": 1, "sound": 0, "speed": 0}  # underhang radial, microphone, tachometer
 CHART_TITLE = {
     "vibration": "Inner bearing vibration (radial), first 0.1 s of this second",
@@ -50,9 +51,14 @@ def _step() -> None:
 
 
 def _sync_selectors() -> None:
+    """Show in the Simulator the failure that is really active. Streamlit forgets a page's widget
+    values while another page is open, so this runs on every visit, before the widgets exist."""
     for m in config.MODALITIES:
-        kind = session.failures[m].kind if not session.mystery else FailureKind.NONE
+        failure = session.failures[m]
+        kind = failure.kind if not session.mystery else FailureKind.NONE
         st.session_state[f"fail_{m}"] = next(k for k, v in FAILURES.items() if v is kind)
+        if kind in DEFAULT_LEVEL:
+            st.session_state[f"level_{m}"] = failure.level
 
 
 def _reset() -> None:
@@ -71,12 +77,16 @@ def _speed() -> None:
 
 
 def _apply_failure(m: str) -> None:
-    choice = st.session_state[f"fail_{m}"]
-    level = st.session_state.get(f"level_{m}", 1.0)
-    if FAILURES[choice] is FailureKind.NONE:
+    kind = FAILURES[st.session_state[f"fail_{m}"]]
+    if kind is FailureKind.NONE:
         session.restore(m)
-    else:
-        session.set_failure(m, Failure(FAILURES[choice], level))
+        return
+    if kind is session.failures[m].kind:  # the slider moved
+        level = st.session_state.get(f"level_{m}", DEFAULT_LEVEL.get(kind, 1.0))
+    else:  # a new failure type starts at the level its slider shows first
+        level = DEFAULT_LEVEL.get(kind, 1.0)
+    session.set_failure(m, Failure(kind, level))
+    _sync_selectors()  # a newly shown slider starts at the level really applied
 
 
 def _mystery() -> None:
@@ -91,6 +101,8 @@ def _restore_all() -> None:
     st.session_state.pop("revealed", None)
     _sync_selectors()
 
+
+_sync_selectors()
 
 # --- replay controls --------------------------------------------------------------------------
 
@@ -174,7 +186,6 @@ def simulator() -> None:
         cols = st.columns(3)
         for col, m in zip(cols, config.MODALITIES, strict=True):
             with col:
-                st.session_state.setdefault(f"fail_{m}", "Healthy")
                 st.selectbox(
                     f"{ui.SENSOR_NAME[m]} sensor",
                     list(FAILURES),
@@ -189,7 +200,6 @@ def simulator() -> None:
                         "Noise level (× signal spread)",
                         0.1,
                         3.0,
-                        value=1.0,
                         step=0.1,
                         key=f"level_{m}",
                         on_change=_apply_failure,
@@ -200,7 +210,6 @@ def simulator() -> None:
                         "Share of packets lost",
                         0.05,
                         0.9,
-                        value=0.2,
                         step=0.05,
                         key=f"level_{m}",
                         on_change=_apply_failure,

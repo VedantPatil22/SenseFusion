@@ -42,7 +42,8 @@ as the SNH '26 rules require. It is updated at each phase.
 ## Libraries (Python 3.12)
 numpy 2.5.5, scipy 1.18.1, pandas 3.1.2, scikit-learn 1.9.1, streamlit 1.68.0, plotly 7.2.0,
 joblib 1.6.0, pyarrow (Parquet cache and fast CSV parsing, installed with pandas). Development:
-pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6. Exact versions of everything: `requirements-lock.txt`.
+pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6; uv (Astral) to create the environment and the lock file.
+Exact versions and SHA-256 hashes of everything: `requirements-lock.txt`.
 
 ## Fonts and UI
 - Barlow and Barlow Semi Condensed (Jeremy Tribby, SIL Open Font License), loaded from Google Fonts.
@@ -54,7 +55,9 @@ pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6. Exact versions of everything: `requ
 
 ## Models
 No pretrained models are used. All models (random forests) are trained in this project on the
-data above. Isolation forests for the unfamiliar-input check are planned (M2).
+data above. The guide's optional unfamiliar-input check (isolation forests) was **not built**: the
+decision rule accepts an "unfamiliar" flag, but nothing sets it. Unusual readings are still caught
+per sensor by the health checks' `typical` test.
 
 ## AI tools
 - **Claude Code** (Anthropic, model Claude Opus 5.5), used for planning, code, tests and documentation

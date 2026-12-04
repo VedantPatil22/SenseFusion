@@ -191,3 +191,16 @@ Demo now replays the test recordings. Development results stay in their own file
 1. README, DISCLOSURE, docs updated with real results
 2. Deployment only if the dataset licence allows; hashed lock file (S11)
 3. Demo script run-through, screen recording, handback folder (guide §13)
+
+**Progress (4 December 2026)**
+- Hashed lock file (S11) done; fresh environment and clean clone pass every check (docs/TESTING.md).
+- Plain-language demo guide: docs/DEMO_GUIDE.md.
+- Home animation moved from the deprecated `components.html` to `st.iframe` (Streamlit 1.68 warned it
+  will be removed); no visible change.
+- Not built: the optional unfamiliar-input check (disclosed).
+- Fixed two Simulator bugs found while taking screenshots (TDD, tests in `test_app.py`): after visiting
+  another page the dropdowns showed "Healthy" while a failure was still active, so choosing Healthy did
+  nothing; and choosing Packet loss applied 100% loss while the slider showed 20%. Page code only; the
+  design freeze still holds.
+- Waiting on the participant: self-hosting the font (S31, needs a font download), the dataset terms
+  before any public deployment, the screen recording, and the portal's PPT and video rules.

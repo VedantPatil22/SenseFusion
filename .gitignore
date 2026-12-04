@@ -28,3 +28,6 @@ __pycache__/
 # Private planning material and submission handback
 reference/
 handback/
+
+# Browser-automation logs (screenshots for the handback)
+.playwright-mcp/
