@@ -8,7 +8,7 @@ as the SNH '26 rules require. It is updated at each phase.
 |---|---|
 | Name | MaFaulDa (Machinery Fault Database), Federal University of Rio de Janeiro (UFRJ) |
 | Source | https://www02.smt.ufrj.br/~offshore/mfs/page_01.html (supplied by the participant; not provided by SpectoV) |
-| Licence / terms | **None stated.** Checked 4 December 2026: the official index and data pages give a description, download links and a contact (Felipe M. L. Ribeiro, SMT/UFRJ), but no licence, terms of use, citation request or permission to redistribute. Treated as all rights reserved: the recordings are not redistributed, the trained models are not published, and a public demo hosting the data waits for written permission from the maintainers. The source is credited on the site and here |
+| Licence / terms | **None stated.** Checked 4 December 2026: the official index and data pages give a description, download links and a contact (Felipe M. L. Ribeiro, SMT/UFRJ), but no licence, terms of use, citation request or permission to redistribute. Treated as all rights reserved: the recordings and the trained models are not in this repository or any published file. Instead, `sensefusion.get_data` downloads the 196 recordings used from the official server onto the machine that runs the app, and the models are trained there. The hosted demo (Streamlit Community Cloud) does the same inside its own server on first start. It shows the site, including short signal excerpts and derived readings, to visitors; it does not offer the recordings or models for download. This public use was decided by the participant on 5 December 2026 without written permission from the maintainers, who state no terms. The source is credited on the site and here |
 | Used | 196 of 1,951 recordings: 49 each of normal, imbalance, horizontal misalignment and vertical misalignment, spread across all severities and speeds. List: `data/subset_manifest.csv` (not committed) |
 | Not used | Bearing-fault recordings (overhang, underhang) |
 
@@ -77,4 +77,6 @@ per sensor by the health checks' `typical` test.
   `docs/images/` and for checks in a real browser. Not part of the app.
 - **Firecrawl** (web reading tool), used once to read the official MaFaulDa pages for their terms.
 - **uv** (Astral), used to create the Python environment and the hashed lock file.
+- **Streamlit Community Cloud** (Snowflake), free hosting for the public demo, deployed from the
+  GitHub repository.
 - Pillow (already installed with Streamlit) was used to crop the README screenshots.

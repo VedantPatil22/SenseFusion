@@ -394,3 +394,27 @@ def test_blind_spot_page_warns_when_top_sets_are_within_one_recording():
     assert not at.exception
     text = " ".join(m.value for m in at.markdown)
     assert "less than one recording" in text
+
+
+def test_a_fresh_server_shows_the_setup_screen_instead_of_failing(monkeypatch):
+    import threading
+
+    import streamlit as st
+
+    from sensefusion import setup_online
+
+    hold = threading.Event()  # keep the fake setup running while the page is checked
+    monkeypatch.setattr(setup_online, "needed", lambda: True)
+    monkeypatch.setattr(setup_online, "STEPS", [("Downloading the recordings", hold.wait)])
+    st.cache_resource.clear()
+    try:
+        at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+        assert not at.exception
+        assert at.title[0].value == "SenseFusion is setting up"
+        text = " ".join(m.value for m in at.markdown)
+        assert "official MaFaulDa server" in text and "Downloading the recordings" in text
+        sidebar = " ".join(m.value for m in at.sidebar.markdown)
+        assert "injected on purpose" in sidebar  # the replay notice shows here too
+    finally:
+        hold.set()
+        st.cache_resource.clear()

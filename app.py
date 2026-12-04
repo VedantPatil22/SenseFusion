@@ -2,10 +2,15 @@
 
 import streamlit as st
 
-from sensefusion import ui
+from sensefusion import setup_online, ui
 
 st.set_page_config(page_title="SenseFusion", page_icon="⚙", layout="wide")
 ui.apply_style()
+
+if setup_online.needed():  # a fresh hosting server: fetch the data and train once, then open
+    ui.sidebar_notices()
+    setup_online.show()
+    st.stop()
 
 pages = [
     st.Page("views/home.py", title="Home", icon=":material/home:", default=True),

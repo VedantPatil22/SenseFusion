@@ -9,8 +9,9 @@ Built for the SpectoV National Hackathon (SNH '26), AI track, problem SNH-AI-04.
 
 ## See it without installing
 The screenshots below are from the real app; the demo video is linked in the SNH '26 submission.
-There is no public live demo: the MaFaulDa recordings carry no licence that allows re-publishing
-them, so the app runs locally with the data you download yourself (see *Setup*).
+To run it yourself, see *Run it in one command* below. This repository does not re-publish the
+MaFaulDa recordings (they carry no licence that allows it), so the setup downloads the ones it
+needs from the official MaFaulDa server.
 
 **A sensor fails.** Vibration is disconnected and SenseFusion is not told. It flags the sensor,
 stops using it, estimates its readings in amber and answers *Cannot determine* rather than guess.
@@ -81,6 +82,22 @@ When a sensor disconnects or gets noisy, SenseFusion:
   under the participant's direction. Details, with every library and tool, are in
   [DISCLOSURE.md](DISCLOSURE.md).
 
+## Run it in one command
+You need Python 3.12 and git. On Windows:
+```powershell
+git clone https://github.com/VedantPatil22/SenseFusion.git
+cd SenseFusion
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install --require-hashes -r requirements-lock.txt
+.venv\Scripts\python -m sensefusion.prepare --run
+```
+On macOS or Linux, use `python3.12 -m venv .venv` and `.venv/bin/python` in the last two lines.
+
+The first run downloads the 196 recordings it uses (about 1.3 GB) from the official MaFaulDa
+server, checks each file's size, builds the features and trains the models. On our laptop that
+took about 15 minutes (measured 5 December 2026); a slower connection takes longer. The site then
+opens at http://localhost:8501. Later runs skip what is already done and start in seconds.
+
 ## Setup (Windows, Python 3.12)
 Python 3.12 is required. If you use [uv](https://docs.astral.sh/uv/):
 ```powershell
@@ -97,6 +114,8 @@ To get exactly the tested environment, every package checked against its SHA-256
 
 ### Get the data
 The recordings are not in this repository (no licence to re-publish them; see `DISCLOSURE.md`).
+`python -m sensefusion.get_data` downloads exactly the 196 recordings used (about 1.3 GB) from the
+official server and can be run again to resume. To download them by hand instead:
 1. From the [official MaFaulDa page](https://www02.smt.ufrj.br/~offshore/mfs/page_01.html),
    download the **Normal**, **Imbalance**, **Horizontal Misalignment** and **Vertical
    Misalignment** archives (about 6 GB in total).
@@ -107,12 +126,16 @@ The recordings are not in this repository (no licence to re-publish them; see `D
    what is missing if not, and then lets the integration tests run.
 
 ## Run
+Step by step (`sensefusion.prepare` runs the first two for you):
 ```powershell
-.venv\Scripts\python -m sensefusion.dataset                   # build feature table (~20 s)
+.venv\Scripts\python -m sensefusion.dataset                   # build feature table (~35 s)
 .venv\Scripts\python -m sensefusion.train                     # classifiers, health, estimators, calibration (~3 min)
+.venv\Scripts\python -m streamlit run app.py                  # the app
+```
+Optional, to reproduce the reported results and checks (the results are already in `results/`):
+```powershell
 .venv\Scripts\python -m sensefusion.evaluate                  # scores, baselines, detection, coverage (~4 min)
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tests, coverage
-.venv\Scripts\python -m streamlit run app.py                  # the app
 ```
 
 ## Documentation
