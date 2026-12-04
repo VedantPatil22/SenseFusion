@@ -8,14 +8,15 @@ as the SNH '26 rules require. It is updated at each phase.
 |---|---|
 | Name | MaFaulDa (Machinery Fault Database), Federal University of Rio de Janeiro (UFRJ) |
 | Source | https://www02.smt.ufrj.br/~offshore/mfs/page_01.html (supplied by the participant; not provided by SpectoV) |
-| Licence / terms | **Not yet confirmed.** To be checked on the official page before any data, derived data or trained model is published |
+| Licence / terms | **None stated.** Checked 4 December 2026: the official index and data pages give a description, download links and a contact (Felipe M. L. Ribeiro, SMT/UFRJ), but no licence, terms of use, citation request or permission to redistribute. Treated as all rights reserved: the recordings are not redistributed, the trained models are not published, and a public demo hosting the data waits for written permission from the maintainers. The source is credited on the site and here |
 | Used | 196 of 1,951 recordings: 49 each of normal, imbalance, horizontal misalignment and vertical misalignment, spread across all severities and speeds. List: `data/subset_manifest.csv` (not committed) |
 | Not used | Bearing-fault recordings (overhang, underhang) |
 
 ## Deviations from the build guide
 - **Sampling rate 51.2 kHz, not 50 kHz.** Measured: at 50 kHz the tachometer speed of every recording
   reads 2.4% below the speed in its filename (= 50/51.2); at 51.2 kHz the median ratio over all 980
-  windows is 1.0002. Windows are 50,000 samples (0.98 s), 5 per recording.
+  windows is 1.0002. Windows are 50,000 samples (0.98 s), 5 per recording. The official page agrees in
+  part: it lists the NI 9234 acquisition modules at 51.2 kHz, while its text says 50 kHz.
 - **Split:** 26 train / 5 tuning / 9 calibration / 9 test whole recordings per class, instead of 60/10/15/15.
   Reason: class-conditional conformal sets at 90% need at least 9 calibration recordings per class.
   The normal class has only 49 recordings in the whole dataset. Each small split is also spread across
@@ -46,7 +47,10 @@ pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6; uv (Astral) to create the environme
 Exact versions and SHA-256 hashes of everything: `requirements-lock.txt`.
 
 ## Fonts and UI
-- Barlow and Barlow Semi Condensed (Jeremy Tribby, SIL Open Font License), loaded from Google Fonts.
+- Barlow and Barlow Semi Condensed (The Barlow Project Authors, Jeremy Tribby; SIL Open Font License
+  1.1). Seven font files were downloaded from the Google Fonts repository on GitHub on 4 December 2026
+  and are served by the app from `static/fonts/` with the licence (`static/fonts/OFL.txt`), so
+  visitors' browsers never contact Google.
 - Plotly (MIT) for charts; Streamlit (Apache 2.0) for the web app.
 - Motion follows the published **Material Design motion principles** (Google): short, eased
   transitions that move only what changed. No design, CSS or animation code was copied from

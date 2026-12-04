@@ -9,6 +9,8 @@ toolbarMode = "viewer"
 
 [server]
 enableXsrfProtection = true
+# Serves static/ at /app/static/: the self-hosted fonts (SECURITY_REVIEW S31).
+enableStaticServing = true
 
 [theme]
 base = "light"

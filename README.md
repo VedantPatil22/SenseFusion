@@ -73,7 +73,8 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] First-time-user pass: Simulator panel, Mystery failure, guide strip, glossary; history estimate
 - [x] Phase 6: design frozen at commit d6b0fd8, test set run once (`results/metrics.json`)
 - [x] Phase 7 (part): hashed lock file, clean-clone rebuild passes every check, demo guide
-- [ ] Phase 7 (rest): font self-hosting, deployment (if the dataset licence allows), handback, demo video
+- [x] Phase 7: fonts self-hosted, handback for slides and video
+- [ ] Public demo: MaFaulDa states no licence, so hosting the data waits for the maintainers' permission
 
 ## Results on held-out test data
 Measured once on 36 recordings the system never trained, tuned or calibrated on, after the design was

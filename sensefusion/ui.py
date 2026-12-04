@@ -18,6 +18,7 @@ import streamlit as st
 from sensefusion import artifacts, config, data, engine, freeze, models, replay, train
 from sensefusion import decision as sensefusion_decision
 from sensefusion.types import InferredFeatures, ObservedFeatures
+from sensefusion.ui_fonts import FONT_FACES
 
 INK = "#1C2B34"
 OBSERVED = "#1F5F8B"
@@ -44,8 +45,8 @@ CLASS_NAME = {
 }
 
 CSS = f"""
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+{FONT_FACES}
 :root {{
   --ink: {INK}; --observed: {OBSERVED}; --inferred: {INFERRED}; --unknown: {UNKNOWN};
   --normal: {NORMAL}; --fault: {FAULT}; --refuse: {REFUSE}; --panel: {PANEL};

@@ -81,6 +81,7 @@ Severity: **High** means it could produce a confidently wrong or disqualifying r
 | S6 | ✅ Strengthened (Phase 6) | Design freeze makes post-test changes detectable: any change to decision code, split or models locks the test split again | `test_a_changed_design_refuses_to_unlock` |
 | S14 | ✅ Fixed | Commits use the GitHub noreply email, set for this repository only | `git log` |
 | S11 | ✅ Fixed (Phase 7) | `requirements-lock.txt` pins all 48 packages with SHA-256 hashes (1,223 hashes, every platform). A fresh environment was built from it with `--require-hashes`, and the full test suite passed in a clean clone | `requirements-lock.txt`; `docs/TESTING.md` *Fresh-environment check* |
+| S31 | ✅ Fixed (Phase 7) | Barlow fonts are served by the app from `static/fonts/` (Streamlit static serving) with their OFL licence; no page or the Home animation references Google. Checked in the browser: 0 requests to Google, fonts load with 200 from `/app/static/fonts/` | `tests/unit/test_fonts.py` |
 | S16 | ✅ Fixed (Phase 0) | `scripts/check.ps1` always runs the project venv and refuses to run without it | `scripts/check.ps1` |
 | Others | ⬜ Open | Scheduled in the phase shown in the findings table | — |
 

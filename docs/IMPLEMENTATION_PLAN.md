@@ -202,5 +202,8 @@ Demo now replays the test recordings. Development results stay in their own file
   another page the dropdowns showed "Healthy" while a failure was still active, so choosing Healthy did
   nothing; and choosing Packet loss applied 100% loss while the slider showed 20%. Page code only; the
   design freeze still holds.
-- Waiting on the participant: self-hosting the font (S31, needs a font download), the dataset terms
-  before any public deployment, the screen recording, and the portal's PPT and video rules.
+- Fonts self-hosted (S31): `static/fonts/` with the OFL licence, `sensefusion/ui_fonts.py`.
+- Dataset terms checked on the official pages: no licence or redistribution terms are stated, so the
+  data stays local; a public demo needs written permission from the MaFaulDa maintainers.
+- Waiting on the participant: permission (or not) for a public demo, the screen recording, the
+  portal's PPT and video rules, pushing the repository.

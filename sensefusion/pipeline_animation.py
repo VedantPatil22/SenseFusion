@@ -10,10 +10,14 @@ eased transitions, motion only where something changes). With "reduce motion" sw
 animation stops and phase A is shown as a still diagram.
 """
 
-HTML = """
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap"
-      rel="stylesheet">
+from sensefusion.ui_fonts import FONT_FACES  # self-hosted (SECURITY_REVIEW S31)
+
+HTML = (
+    """
 <style>
+"""
+    + FONT_FACES
+    + """
   body { margin: 0; background: transparent; font-family: Barlow, "Segoe UI", sans-serif; }
   svg { width: 100%; height: auto; display: block; }
   .box { fill: #FFFFFF; stroke: #C9D1D6; stroke-width: 1.5; }
@@ -107,3 +111,4 @@ HTML = """
   <text class="caption cap3" x="10" y="326">3. Sound returns: it is compared with the estimate for 3 seconds before it is trusted again.</text>
 </svg>
 """
+)
