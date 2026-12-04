@@ -99,6 +99,19 @@ pattern = re.compile(rf"(?<![\w+])({names})(?![\w+])")
 for note in evaluate.blind_spot_takeaways(bsm):
     st.markdown("- " + pattern.sub(lambda m: ui.combo_label(m.group(1)).lower(), note))
 
+# A judge may ask why a smaller sensor set looks "best". Say when the gap is under one recording.
+mean_right = {c: sum(cells[c][k]["singled_out"] for k in classes) / len(classes) for c in combos}
+full, best = combos[-1], max(combos, key=mean_right.get)
+one_recording = 1 / min(recs)
+gap = mean_right[best] - mean_right[full]
+if best != full and gap < one_recording:
+    st.markdown(
+        f"- {ui.combo_label(best)} and all three sensors differ by {gap * 100:.0f} points, less "
+        f"than one recording (about {one_recording * 100:.0f} points), so treat them as equally "
+        "good here. "
+        "All three sensors also keep working when one of them fails."
+    )
+
 st.subheader("Cell details")
 c1, c2 = st.columns(2)
 k = c1.selectbox("True condition", classes, format_func=ui.class_label, key="bsm_class")

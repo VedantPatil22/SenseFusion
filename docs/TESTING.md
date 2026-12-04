@@ -60,7 +60,7 @@ Phase reports show the red run and the green run, so the order can be checked.
 | Symptom | Likely cause | How to check |
 |---|---|---|
 | `ModuleNotFoundError` | Wrong Python | `.venv\Scripts\python -c "import sys; print(sys.executable)"` |
-| Integration tests skipped | `data/` subset missing | `Test-Path data\subset_manifest.csv` |
+| Integration tests skipped | `data/` subset missing or misplaced | `.venv\Scripts\python -m sensefusion.check_data` (says what is missing) |
 | Feature values look shifted by about 2.4% | Wrong sampling rate | `tests/integration/test_data_pipeline.py::test_sampling_rate_matches_tachometer` |
 | Accuracy suspiciously high | Leakage (same recording in two splits, or speed metadata used as a feature) | `pytest -k "split or leak"`; speed-only baseline in evaluation |
 | `Can't get attribute 'FaultClassifier' on <module '__main__'>` | Models were saved by running `python -m sensefusion.models` | Train only with `python -m sensefusion.train`; `tests/integration/test_trained_models.py` catches it |
@@ -87,5 +87,25 @@ and give the same answer for all 980 windows. Their probabilities differ by at m
 not byte-identical. The design freeze compares exact SHA-256 hashes, so it treats rebuilt models as a
 change and keeps the test set locked. That is the intended, strict behaviour; the frozen models are the
 ones in this repository's manifest.
+
+## Final review before publishing (4 December 2026)
+- **Random visitor actions (engine):** 1,400 random actions over two seeds (break, restore, mystery,
+  change recording, reset, play), with the safety rules checked after every step: only OK sensors
+  used as evidence, no sensor both used and inferred, verdict consistent with its candidates,
+  estimates inside their ranges, a disconnected sensor never shown OK, every step under 1 s.
+  **0 violations.** A seeded 150-action version is now a permanent test
+  (`tests/integration/test_random_actions.py`).
+- **Random clicks through the real pages:** 320 actions across all six pages: 0 page errors.
+- **Targeted combinations:** these found one real crash. Disconnecting all three sensors and then
+  opening Inside the Estimate failed, because with no sensor left there is no cross-sensor model to
+  describe. Fixed, with a test. Also checked without error: switching the estimated sensor after
+  choosing a trend reading; a mystery failure across a recording change and a reset; breaking a
+  sensor again mid-recovery (it returns to Degraded and the count restarts at 1/3).
+- **Server probes:** 8 path-traversal forms against the static file route (`..`, encoded `%2e`,
+  `%2f`, backslashes, an absolute path) were all refused with 400, and no folder listing is shown.
+  `.streamlit/`, `data/`, `artifacts/` and `results/` are not served: unknown paths return the
+  app's start page.
+- **Publishing check:** the 106 tracked files and the whole git history contain no recordings,
+  models, secrets or personal email. Every commit uses the GitHub noreply address.
 
 Debug with a failing test first: reproduce the bug as a test, then fix it, so it cannot return.

@@ -30,6 +30,16 @@ def two(x) -> str:
 
 
 combo = ui.combo_label
+SPLIT_WORDS = {
+    "test": "held-out test recordings",
+    "tuning": "tuning recordings",
+    "calibration": "calibration recordings",
+}
+
+
+def source(section: dict, default: str) -> str:
+    """Which recordings a result comes from, read from the result itself."""
+    return SPLIT_WORDS.get(section.get("split", default), "recordings")
 
 
 def estimator(name: str) -> str:
@@ -111,7 +121,7 @@ st.header("Does it still assess the machine when a sensor is lost?")
 if tuning:
     st.markdown(
         f"Balanced accuracy (the average of per-condition accuracy) on {tuning['recordings']} "
-        f"recordings, {tuning['windows']} windows. Guessing would score "
+        f"{source(tuning, 'tuning')}, {tuning['windows']} windows. Guessing would score "
         f"{tuning['chance_balanced_accuracy']:.0%}. Our approach uses a model trained for exactly "
         "the sensors that still work. The two simpler methods fill the lost sensor's readings with "
         "zeros or with training averages and keep using the three-sensor model."
@@ -180,9 +190,9 @@ if tuning:
 st.header("Does it know when it does not know?")
 if unc:
     st.markdown(
-        f"On {unc['recordings']} tuning recordings. The candidate sets aim to contain the true "
-        f"condition {unc['level']:.0%} of the time; the table shows how often they really did. "
-        "*Confidently wrong* means a single answer that was wrong; *refused* means *Cannot "
+        f"On {unc['recordings']} {source(unc, 'tuning')}. The candidate sets aim to contain the "
+        f"true condition {unc['level']:.0%} of the time; the table shows how often they really "
+        "did. *Confidently wrong* means a single answer that was wrong; *refused* means *Cannot "
         "determine*."
     )
     st.dataframe(
@@ -206,8 +216,9 @@ if unc:
 st.header("Does it notice a broken sensor?")
 if health:
     st.markdown(
-        f"Share of windows where the sensor was flagged, on {health['recordings']} calibration "
-        "recordings that the checks never saw. The first row is the false-alarm rate."
+        f"Share of windows where the sensor was flagged, on {health['recordings']} "
+        f"{source(health, 'calibration')}, which the checks never saw. The first row is the "
+        "false-alarm rate."
     )
     st.dataframe(
         pd.DataFrame(
@@ -228,7 +239,8 @@ if cons:
     st.markdown(
         "**Catching a noisy microphone with the cross-sensor check.** The microphone's own "
         "signal already looks like noise, so it is compared with what vibration and speed "
-        "predict for it (calibration windows not used to build the ranges):"
+        f"predict for it, on {cons['recordings']} {source(cons, 'calibration')} not used to "
+        "build the ranges:"
     )
     st.dataframe(
         pd.DataFrame(
@@ -274,7 +286,8 @@ if hist:
             [
                 {
                     "Missing sensor": ui.SENSOR_NAME[m],
-                    f"From {combo(r['best_other_sensors']).lower()}": two(r["other_sensors_ratio"]),
+                    "Best other sensors": combo(r["best_other_sensors"]),
+                    "Their error": two(r["other_sensors_ratio"]),
                     **{
                         f"Last reading, {a} s old": two(v)
                         for a, v in r["history_ratio_by_age"].items()
@@ -292,7 +305,9 @@ if hist:
         "why estimates never count as evidence."
     )
 if unc:
-    st.markdown("How often the true reading fell inside the estimated range (tuning recordings):")
+    st.markdown(
+        f"How often the true reading fell inside the estimated range ({source(unc, 'tuning')}):"
+    )
     st.dataframe(
         pd.DataFrame(
             [

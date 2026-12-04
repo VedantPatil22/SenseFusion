@@ -203,6 +203,13 @@ Demo now replays the test recordings. Development results stay in their own file
   nothing; and choosing Packet loss applied 100% loss while the slider showed 20%. Page code only; the
   design freeze still holds.
 - Fonts self-hosted (S31): `static/fonts/` with the OFL licence, `sensefusion/ui_fonts.py`.
+- Final review before publishing (docs/TESTING.md): random-action and page fuzzing, server probes,
+  history scan, and a first-time-judge pass. Fixed: a crash on Inside the Estimate when every
+  sensor is lost; Proof & Limits labelled final test results as "tuning" or "calibration"
+  recordings and showed raw "None" cells; the estimate page's model chart was not tied to the rows
+  it explains, and it used raw channel names; Recovery & Trust used raw sensor names; the Blind Spot
+  Map now says when the "best" sensor set leads by less than one recording. Added
+  `python -m sensefusion.check_data`, so people who clone the repo can check their downloaded data.
 - Dataset terms checked on the official pages: no licence or redistribution terms are stated, so the
   data stays local; a public demo needs written permission from the MaFaulDa maintainers.
 - Waiting on the participant: permission (or not) for a public demo, the screen recording, the

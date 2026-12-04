@@ -232,7 +232,7 @@ there is nothing to estimate and gives a link back.
 | Grey explanation | Two methods compete reading by reading: predicting from the healthy sensors, or reusing the sensor's own last healthy reading (up to about 4 seconds old). The one with the smaller error on held-out data wins. It also says how many readings are unknown, and warns that the last-reading method looks better here than it would on a real, changing machine. | Nothing. |
 | **Key estimated readings** table (+ fold-out with all readings) | The same table as on Live Monitor: estimate and likely range. | Nothing. |
 | **Trend: measured, then estimated** | A chart over the replay for one reading you choose in the **Feature** dropdown. **Solid blue** = measured while the sensor was healthy; **dashed amber with a shaded band** = estimated after it broke; a gap = nothing known. The clearest picture of "inferred is never shown as observed". | The dropdown only changes which reading is drawn. |
-| **What this estimator relies on overall** | Bar chart of the inputs the estimating model leans on most across training data. | Nothing. It is not proof of cause for this particular second. |
+| **What the cross-sensor model relies on** | Bar chart of the inputs the model that predicts this sensor from the other sensors leans on most. It explains only the readings marked "other sensors" in the table; the caption says how many that is right now. If no other sensor works, the page says there is no such model to describe. | Nothing. It is not proof of cause for this particular second. |
 
 ---
 

@@ -91,7 +91,7 @@ if adapted:
         rows.append(
             {
                 "Feature": ui.feature_label(a["feature"]),
-                "Estimated from": ", ".join(a["sources"]),
+                "Estimated from": ", ".join(ui.SENSOR_NAME[s].lower() for s in a["sources"]),
                 "Level before": f"{1 - a['alpha_before']:.1%}",
                 "Level now": f"{1 - a['alpha_now']:.1%}",
                 "Half-width before": round(before, 4),
@@ -100,7 +100,8 @@ if adapted:
         )
     st.dataframe(pd.DataFrame(rows), hide_index=True)
     st.caption(
-        "A miss widens the range a little (alpha = alpha + 0.02 × (0.1 − miss)); widths "
+        "A miss widens the range a little and a hit narrows it slightly "
+        "(alpha = alpha + 0.02 × (0.1 − miss)); widths "
         "come from the calibration errors at the new level, so a small change of level often "
         "leaves the width the same (only 36 calibration errors). The fault classifier is never "
         "retrained here."

@@ -7,8 +7,33 @@ Built for the SpectoV National Hackathon (SNH '26), AI track, problem SNH-AI-04.
 > Working prototype. It replays recorded lab data (MaFaulDa) and lets you break the sensors on
 > purpose. It is not connected to a real machine and is not a safety system.
 
+## See it without installing
+The screenshots below are from the real app; the demo video is linked in the SNH '26 submission.
+There is no public live demo: the MaFaulDa recordings carry no licence that allows re-publishing
+them, so the app runs locally with the data you download yourself (see *Setup*).
+
+**A sensor fails.** Vibration is disconnected and SenseFusion is not told. It flags the sensor,
+stops using it, estimates its readings in amber and answers *Cannot determine* rather than guess.
+
+![Live Monitor with vibration lost](docs/images/vibration_lost_refusal.png)
+
+**Observed, then inferred.** Solid blue while the sensor works; dashed amber with a range once it
+is lost. Estimates are shown, never used to judge the machine.
+
+![Trend from measured to estimated](docs/images/observed_then_inferred.png)
+
+**Recovery.** A returning sensor must agree with the estimates for three clean seconds before it is
+trusted again; trust changes only from real comparisons.
+
+![Recovery and trust](docs/images/recovery_and_trust.png)
+
+**Blind Spot Map.** Which machine conditions each set of working sensors can tell apart, measured on
+held-out recordings. The outlined column follows the sensors working on the Live Monitor.
+
+![Blind Spot Map](docs/images/blind_spot_map.png)
+
 ## Try it in two minutes
-1. Start the app (see *Run* below) and open http://localhost:8501.
+1. Start the app (see *Setup* and *Run* below) and open http://localhost:8501.
 2. Click **Start the demo**. The Live Monitor plays a lab recording, one second at a time.
 3. Press **Mystery failure**. One sensor breaks and nobody is told which. Watch SenseFusion find
    it, explain why, and change its verdict about the machine.
@@ -39,8 +64,16 @@ To get exactly the tested environment, every package checked against its SHA-256
 .venv\Scripts\python -m pip install --require-hashes -r requirements-lock.txt
 ```
 
-Put the MaFaulDa subset in `data/` (source and terms in `DISCLOSURE.md`; the list of recordings used is
-`sensefusion/resources/data_subset.csv`).
+### Get the data
+The recordings are not in this repository (no licence to re-publish them; see `DISCLOSURE.md`).
+1. From the [official MaFaulDa page](https://www02.smt.ufrj.br/~offshore/mfs/page_01.html),
+   download the **Normal**, **Imbalance**, **Horizontal Misalignment** and **Vertical
+   Misalignment** archives (about 6 GB in total).
+2. Extract them into `data/`, so that paths such as `data/normal/12.288.csv` and
+   `data/imbalance/10g/13.9264.csv` exist.
+3. Check: `.venv\Scripts\python -m sensefusion.check_data`. It confirms that the 196 recordings
+   listed in `sensefusion/resources/data_subset.csv` are present with their original sizes, says
+   what is missing if not, and then lets the integration tests run.
 
 ## Run
 ```powershell
@@ -60,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 | [Architecture](docs/ARCHITECTURE.md) | Pipeline, modules, internal API, storage, API, authentication, agents, MCP, integrations |
 | [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Step-by-step phases and progress |
 | [Testing and debugging](docs/TESTING.md) | Unit, integration, TDD, required tests, debugging guide |
-| [Security review](docs/SECURITY_REVIEW.md) | Findings from attacking the design (reported, fixes scheduled) |
+| [Security review](docs/SECURITY_REVIEW.md) | Findings from attacking the design, and how each was fixed or why not |
 | [Disclosure](DISCLOSURE.md) | Dataset, libraries, AI tools, deviations from the guide |
 
 ## Status
@@ -72,8 +105,8 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] Phase 5: all six pages (Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits)
 - [x] First-time-user pass: Simulator panel, Mystery failure, guide strip, glossary; history estimate
 - [x] Phase 6: design frozen at commit d6b0fd8, test set run once (`results/metrics.json`)
-- [x] Phase 7 (part): hashed lock file, clean-clone rebuild passes every check, demo guide
-- [x] Phase 7: fonts self-hosted, handback for slides and video
+- [x] Phase 7: hashed lock file, clean-clone rebuild passes every check, self-hosted fonts, demo
+      guide, final review (random-action testing, security probes, first-time-judge pass)
 - [ ] Public demo: MaFaulDa states no licence, so hosting the data waits for the maintainers' permission
 
 ## Results on held-out test data

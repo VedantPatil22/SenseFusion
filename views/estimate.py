@@ -42,6 +42,7 @@ m = (
 )
 est = r.inferred[m]
 key = (m, est.sources)
+channels = ", ".join(ui.channel_label(c) if "_" in c else c for c in config.MODALITIES[m])
 trust, compared = session.engine.tracker.trust(key)
 
 st.markdown(
@@ -152,7 +153,15 @@ st.caption(
     "Gaps: no measurement and no estimate."
 )
 
-st.subheader("What this estimator relies on overall")
+st.subheader("What the cross-sensor model relies on")
+if key not in session.engine.estimators:
+    # No healthy sensor is left, so only the sensor's own last reading is available.
+    st.caption(
+        "No other sensor is working, so this estimate comes only from the sensor's own last "
+        "healthy reading. There is no cross-sensor model to describe."
+    )
+    st.caption(f"Sensor channels: {channels}.")
+    st.stop()
 model = session.engine.estimators[key]._model
 imp = pd.Series(model.feature_importances_, index=session.engine.estimators[key].input_names)
 top = imp.sort_values(ascending=False).head(8)
@@ -172,8 +181,12 @@ bars.update_layout(
     xaxis={"title": "Importance across training data"},
 )
 st.plotly_chart(bars, config={"displayModeBar": False})
+from_model = sum(1 for v in est.feature_estimator.values() if v != "history")
 st.caption(
-    "Which inputs the estimator uses most across all training data. This is not proof of "
-    "cause for this particular second."
+    "Which inputs the model that predicts this sensor from the other sensors uses most, across all "
+    "training data. It applies only to readings marked “other sensors” in the table above "
+    f"({from_model} of {len(est.values)} right now); readings marked “its last reading” come "
+    "from the sensor's own last healthy second instead. This is not proof of cause for this "
+    "particular second."
 )
-st.caption(f"Sensor channels: {', '.join(config.MODALITIES[m])}.")
+st.caption(f"Sensor channels: {channels}.")
