@@ -12,7 +12,7 @@ CHECK_TEXT = {
     "noise_in_range": "noise level too high",
     "not_clipped": "signal clipping",
     "typical": "readings unlike normal operation",
-    "not_repeated": "repeated data (an old window replayed)",
+    "not_repeated": "repeated data (an old second replayed)",
 }
 PAGE_ESTIMATE = "views/estimate.py"
 PAGE_RECOVERY = "views/recovery.py"

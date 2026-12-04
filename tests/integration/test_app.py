@@ -159,6 +159,23 @@ def test_recovery_page_shows_progress_and_real_comparisons():
 
 
 @needs_models
+@pytest.mark.usefixtures("require_data")
+def test_recovery_page_explains_what_to_do_when_nothing_has_returned():
+    at = _with_session("views/recovery.py")
+    assert not at.exception
+    assert any("Nothing has come back yet" in i.value for i in at.info)
+
+
+@needs_models
+def test_proof_page_shows_rounded_percentages_not_raw_floats():
+    at = _page("views/proof.py")
+    assert not at.exception
+    for frame in at.dataframe:
+        text = frame.value.to_string()
+        assert "9999999" not in text and "0000001" not in text
+
+
+@needs_models
 def test_blind_spot_page_traces_every_cell_to_the_results_file():
     import json
 

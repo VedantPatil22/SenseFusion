@@ -150,6 +150,17 @@ verdict; condition-specific next actions (`decision.CONDITION_ACTION`); guide st
 are working; quality score in words; Home page map and condition glossary; intro on every page.
 Tests first (`test_decision.py`, `test_hints.py`, `test_app.py`); checked in the browser.
 
+## Newcomer and wording review ✅ (4 Dec)
+Walked every page at 1280 × 800 as a first-time visitor and read all visible text for stiff or
+templated writing. Fixed: Start button below the fold (now at the top of Home); clipped speed
+control; long help panel hiding the simulator (glossary moved to its own section); empty Recovery
+page (now explains how to see a recovery); raw floats such as 0.8999999999999999 on Proof & Limits
+(now rounded percentages, plain row names, tested); code-style sensor-set names on the Blind Spot
+Map; a label bug ("rotation rotation speed"); stale "see section 2"; jargon (underhang/overhang
+→ inner/outer bearing, "window" → "second" on visitor pages, everyday feature names); middle-dot
+timestamps; emoji page icons (now Material icons); bold-led bullet list on Home rewritten as prose;
+README now opens with a two-minute "Try it". AI assistance stays disclosed in DISCLOSURE.md.
+
 ## Phase 6: evaluation and tests (M2)
 1. `python -m sensefusion.evaluate` writes `results/metrics.json` with provenance (S13)
 2. Blind Spot Map data, baselines, coverage, detection rates, timing

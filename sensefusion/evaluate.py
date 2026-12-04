@@ -359,11 +359,16 @@ def blind_spot_takeaways(bsm: dict) -> list[str]:
     }
     top = max(mean_right.values())
     best = [c for c, v in mean_right.items() if abs(v - top) < 1e-9]
-    label = f"{', '.join(best)} (tied)" if len(best) > 1 else best[0]
-    notes.append(
-        f"Best sensor set: {label}, which singles out the correct condition in "
-        f"{top:.0%} of windows on average."
-    )
+    if len(best) > 1:
+        notes.append(
+            f"Best sensor sets (tied): {', '.join(best)}. Each singles out the correct "
+            f"condition in {top:.0%} of seconds on average."
+        )
+    else:
+        notes.append(
+            f"Best sensor set: {best[0]}, which singles out the correct condition in "
+            f"{top:.0%} of seconds on average."
+        )
     combo, cls, cell = max(
         ((co, cl, ce) for co, bc in cells.items() for cl, ce in bc.items()),
         key=lambda x: x[2]["confident_wrong"],
@@ -371,7 +376,7 @@ def blind_spot_takeaways(bsm: dict) -> list[str]:
     if cell["confident_wrong"] > 0:
         notes.append(
             f"Riskiest cell: {name(cls)} with {combo}, confidently wrong in "
-            f"{cell['confident_wrong']:.0%} of windows."
+            f"{cell['confident_wrong']:.0%} of seconds."
         )
     return notes
 

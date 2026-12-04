@@ -99,7 +99,8 @@ class ReplaySession:
 
     @property
     def position(self) -> str:
-        return f"loop {self.loops + 1}, window {self.window_index + 1}/{len(self._windows)}"
+        # Visitors see seconds, not "windows": each window is about one second of recording.
+        return f"pass {self.loops + 1}, second {self.window_index + 1} of {len(self._windows)}"
 
     def select(self, index: int) -> None:
         self.index = int(index)
@@ -236,7 +237,7 @@ class ReplaySession:
 
     def log(self, event: str) -> None:
         stamp = (
-            f"loop {getattr(self, 'loops', 0) + 1} · window {getattr(self, 'window_index', 0) + 1}"
+            f"Pass {getattr(self, 'loops', 0) + 1}, second {getattr(self, 'window_index', 0) + 1}"
         )
         self.events.append({"at": stamp, "event": event})
         self.events = self.events[-MAX_EVENTS:]

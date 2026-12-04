@@ -1,5 +1,7 @@
 """Page 5: Blind Spot Map. Every cell traces to results/blind_spot_map.json."""
 
+import re
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -17,13 +19,13 @@ cells = bsm["cells"]
 recs = {cells[c][k]["recordings"] for c in combos for k in classes}
 
 st.markdown(
-    "Which conditions each set of working sensors can tell apart. Each cell is the share of "
-    "windows where the answer was *correctly singled out*, *confidently wrong*, or "
-    "*refused* (Cannot determine)."
+    "Which machine conditions each set of working sensors can tell apart. Each cell is the "
+    "share of seconds of recording where the answer was *correctly singled out*, *confidently "
+    "wrong*, or *refused* (Cannot determine)."
 )
 st.caption(
     f"Development data: {bsm['split']} recordings, {min(recs)} per cell "
-    f"({cells[combos[0]][classes[0]]['windows']} windows). **Limited counts**: one recording "
+    f"({cells[combos[0]][classes[0]]['windows']} seconds). **Limited counts**: one recording "
     "moves a cell by about 20 points. The final map is computed on the locked test set after the "
     "design freeze. It shows what this model separated on this data, not a physical limit."
 )
@@ -44,7 +46,7 @@ text = [[f"{v:.0%}" for v in row] for row in z]
 fig = go.Figure(
     go.Heatmap(
         z=z,
-        x=combos,
+        x=[ui.combo_label(c) for c in combos],
         y=[ui.class_label(k) for k in classes],
         text=text,
         texttemplate="%{text}",
@@ -77,19 +79,28 @@ fig.update_layout(
 )
 st.plotly_chart(fig, config={"displayModeBar": False})
 if active in combos:
-    st.caption(f"Outlined column: the sensors in use on your Live Monitor right now ({active}).")
+    st.caption(
+        "Outlined column: the sensors in use on your Live Monitor right now "
+        f"({ui.combo_label(active).lower()})."
+    )
 
 st.subheader("What the map says")
+# One pass over whole sensor-set names, longest first, so "speed" is never replaced again inside
+# an already converted "vibration + rotation speed".
+names = "|".join(re.escape(c) for c in sorted(combos, key=len, reverse=True))
+pattern = re.compile(rf"(?<![\w+])({names})(?![\w+])")
 for note in evaluate.blind_spot_takeaways(bsm):
-    st.markdown(f"- {note}")
+    st.markdown("- " + pattern.sub(lambda m: ui.combo_label(m.group(1)).lower(), note))
 
 st.subheader("Cell details")
 c1, c2 = st.columns(2)
 k = c1.selectbox("True condition", classes, format_func=ui.class_label, key="bsm_class")
-c = c2.selectbox("Sensors working", combos, index=len(combos) - 1, key="bsm_combo")
+c = c2.selectbox(
+    "Sensors working", combos, index=len(combos) - 1, format_func=ui.combo_label, key="bsm_combo"
+)
 cell = cells[c][k]
 d1, d2, d3, d4 = st.columns(4)
 d1.metric("Correctly singled out", f"{cell['singled_out']:.0%}")
 d2.metric("Confidently wrong", f"{cell['confident_wrong']:.0%}")
 d3.metric("Refused", f"{cell['refused']:.0%}")
-d4.metric("Recordings / windows", f"{cell['recordings']} / {cell['windows']}")
+d4.metric("Recordings / seconds", f"{cell['recordings']} / {cell['windows']}")

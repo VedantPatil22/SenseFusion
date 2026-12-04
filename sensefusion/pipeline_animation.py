@@ -104,6 +104,6 @@ HTML = """
   <!-- captions -->
   <text class="caption cap1" x="10" y="326">1. All three sensors are healthy, so the assessment uses full evidence.</text>
   <text class="caption winB" x="10" y="326">2. Sound fails: it is excluded, its readings are estimated, and the assessment asks for a check.</text>
-  <text class="caption cap3" x="10" y="326">3. Sound returns: it is compared with the estimate for 3 windows before it is trusted again.</text>
+  <text class="caption cap3" x="10" y="326">3. Sound returns: it is compared with the estimate for 3 seconds before it is trusted again.</text>
 </svg>
 """

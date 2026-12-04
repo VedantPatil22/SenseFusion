@@ -16,7 +16,7 @@ tracker = session.engine.tracker
 calib = session.engine.calibration
 st.markdown(
     "When a missing sensor returns, SenseFusion does not trust it at once. It waits for "
-    f"{recovery.REQUIRED_CLEAN} clean windows in a row, compares each with the estimate made from "
+    f"{recovery.REQUIRED_CLEAN} clean seconds in a row, compares each with the estimate made from "
     "the *other* sensors, and only then switches back to measured values. A sensor that returns "
     "still faulty restarts the count and changes nothing."
 )
@@ -31,6 +31,17 @@ def _reset() -> None:
 
 st.button("Reset session", on_click=_reset, help="Clears trust, adapted ranges and the log")
 
+if not tracker.log and not any(tracker.is_recovering(m) for m in config.MODALITIES):
+    st.info(
+        "Nothing has come back yet, so there is nothing to check. To see a recovery: on Live "
+        "Monitor, break a sensor in the Simulator, press Step once or twice, then set it back to "
+        "Healthy and come back here."
+    )
+    st.page_link(
+        "views/live_monitor.py", label="Go to Live Monitor", icon=":material/monitor_heart:"
+    )
+    st.stop()
+
 st.subheader("Returning sensors")
 recovering = [m for m in config.MODALITIES if tracker.is_recovering(m)]
 if not recovering:
@@ -42,7 +53,7 @@ for m in recovering:
     p = tracker.progress(m)
     st.progress(
         p / recovery.REQUIRED_CLEAN,
-        text=f"{ui.SENSOR_NAME[m]}: {p}/{recovery.REQUIRED_CLEAN} clean windows",
+        text=f"{ui.SENSOR_NAME[m]}: {p} of {recovery.REQUIRED_CLEAN} clean seconds",
     )
 
 st.subheader("Trust in each estimate")
@@ -110,7 +121,7 @@ for entry in reversed(tracker.log[-20:]):
     st.markdown(line)
     comps = entry.get("comparisons") or []
     if comps:
-        with st.expander("Estimate vs actual for this window"):
+        with st.expander("Estimate vs actual for this second"):
             st.dataframe(
                 pd.DataFrame(
                     [
