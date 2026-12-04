@@ -1,10 +1,19 @@
 # SenseFusion
 
-**Know what you don't know.** Missing-sensor intelligence for rotating machinery.
-SpectoV National Hackathon (SNH '26), AI track, problem SNH-AI-04.
+**Know what you don't know.** A monitoring tool that keeps judging a rotating machine when its
+sensors fail, and is clear about what it measured, what it guessed and what it can't tell.
+Built for the SpectoV National Hackathon (SNH '26), AI track, problem SNH-AI-04.
 
-> Prototype under construction. The demo replays recorded lab data (MaFaulDa) with sensor
-> failures injected on purpose. It is not connected to live hardware and is not a safety system.
+> Working prototype. It replays recorded lab data (MaFaulDa) and lets you break the sensors on
+> purpose. It is not connected to a real machine and is not a safety system.
+
+## Try it in two minutes
+1. Start the app (see *Run* below) and open http://localhost:8501.
+2. Click **Start the demo**. The Live Monitor plays a lab recording, one second at a time.
+3. Press **Mystery failure**. One sensor breaks and nobody is told which. Watch SenseFusion find
+   it, explain why, and change its verdict about the machine.
+4. Open the **Evaluation view** at the bottom to check whether it was right, then press
+   **Restore all sensors** and watch the sensor earn back trust over three seconds.
 
 ## What it does
 A maintenance technician watches a machine through three sensors: vibration, sound and rotation speed.

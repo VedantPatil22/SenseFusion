@@ -1,15 +1,51 @@
-"""Page 6: Proof & Limits (M1 version). Every number is read from results/*.json."""
+"""Page 6: Proof & Limits. Every number is read from results/*.json, rounded only for display."""
 
 import pandas as pd
 import streamlit as st
 
 from sensefusion import config, data, ui
 
+SCENARIO = {
+    "clean": "No failure (false alarms)",
+    "disconnect": "Disconnect",
+    "noise_mild_0.3": "Noise, mild (0.3)",
+    "noise_medium_1.0": "Noise, medium (1.0)",
+    "noise_strong_3.0": "Noise, strong (3.0)",
+    "stuck": "Stuck",
+    "packet_loss_5pct": "Packet loss 5%",
+    "packet_loss_20pct": "Packet loss 20%",
+    "replay": "Replay of an old second",
+    "sound_noise_mild_0.3": "Microphone noise, mild (0.3)",
+    "sound_noise_medium_1.0": "Microphone noise, medium (1.0)",
+    "sound_noise_strong_3.0": "Microphone noise, strong (3.0)",
+}
+
+
+def pct(x) -> str:
+    return f"{x:.0%}" if isinstance(x, (int, float)) else x
+
+
+def two(x) -> str:
+    return f"{x:.2f}" if isinstance(x, (int, float)) else "—"
+
+
+combo = ui.combo_label
+
+
+def estimator(name: str) -> str:
+    """'sound<-vibration+speed' -> 'Sound from vibration + speed'."""
+    target, sources = name.split("<-")
+    return f"{ui.SENSOR_NAME[target]} from {combo(sources).lower()}"
+
+
 st.title("Proof & Limits")
 st.markdown(
     "Development results, measured on recordings the models were **not trained on** (tuning and "
     "calibration splits). The final test-set results are added after the design is frozen. "
-    "Weak results are shown as they are."
+    "Weak results are shown as they are.\n\n"
+    "A *window* is one second of a recording (each recording has five). Results are counted per "
+    "window, but windows from the same recording are similar, so the number of recordings is "
+    "given too."
 )
 
 tuning = ui.load_result("tuning_metrics.json")
@@ -17,6 +53,7 @@ unc = ui.load_result("uncertainty_metrics.json")
 health = ui.load_result("health_metrics.json")
 cons = ui.load_result("consistency_metrics.json")
 recon = ui.load_result("reconstruction_metrics.json")
+hist = ui.load_result("history_metrics.json")
 
 if not any([tuning, unc, health, cons, recon]):
     st.warning("No results yet. Run `python -m sensefusion.evaluate` to produce them.")
@@ -25,106 +62,137 @@ if not any([tuning, unc, health, cons, recon]):
 st.header("Does it still assess the machine when a sensor is lost?")
 if tuning:
     st.markdown(
-        f"Balanced accuracy on {tuning['recordings']} recordings ({tuning['windows']} windows); "
-        f"chance is {tuning['chance_balanced_accuracy']:.2f}. Our route uses a model trained for "
-        "exactly the sensors that still work; the baselines fill the missing sensor's features "
-        "with zeros or training averages and use the three-sensor model."
+        f"Balanced accuracy (the average of per-condition accuracy) on {tuning['recordings']} "
+        f"recordings, {tuning['windows']} windows. Guessing would score "
+        f"{tuning['chance_balanced_accuracy']:.0%}. Our approach uses a model trained for exactly "
+        "the sensors that still work. The two simpler methods fill the lost sensor's readings with "
+        "zeros or with training averages and keep using the three-sensor model."
     )
-    rows = []
+    full = tuning["per_combination"]["vibration+sound+speed"]["balanced_accuracy"]
+    rows = [
+        {
+            "Sensors still working": "All three",
+            "Our model": pct(full),
+            "Fill with zeros": "—",
+            "Fill with averages": "—",
+        }
+    ]
     for name, b in tuning["baselines"].items():
         rows.append(
             {
-                "Sensors still working": name,
-                "Our model": b["remaining_sensors_model"],
-                "Zero-fill baseline": b["zero_fill"],
-                "Mean-fill baseline": b["mean_fill"],
+                "Sensors still working": combo(name),
+                "Our model": pct(b["remaining_sensors_model"]),
+                "Fill with zeros": pct(b["zero_fill"]),
+                "Fill with averages": pct(b["mean_fill"]),
             }
         )
-    full = tuning["per_combination"]["vibration+sound+speed"]["balanced_accuracy"]
-    rows.insert(
-        0,
-        {
-            "Sensors still working": "vibration+sound+speed (all)",
-            "Our model": full,
-            "Zero-fill baseline": "—",
-            "Mean-fill baseline": "—",
-        },
-    )
     st.dataframe(pd.DataFrame(rows), hide_index=True)
     st.caption(
-        f"Speed alone scores {tuning['speed_only_balanced_accuracy']:.2f}: lab speed settings do "
-        "not leak the condition. Where a baseline ties our model, it is shown as a tie."
+        f"Speed alone scores {tuning['speed_only_balanced_accuracy']:.0%}, the same as guessing, "
+        "so the lab's speed settings do not give the condition away. Where a simpler method ties "
+        "our model, the table shows the tie."
     )
 
 st.header("Does it know when it does not know?")
 if unc:
     st.markdown(
-        f"On {unc['recordings']} tuning recordings. Target level {unc['level']:.0%}; coverage is "
-        "**measured, not guaranteed**. *Confidently wrong* means a single answer that was wrong; "
-        "*refused* means *Cannot determine*."
+        f"On {unc['recordings']} tuning recordings. The candidate sets aim to contain the true "
+        f"condition {unc['level']:.0%} of the time; the table shows how often they really did. "
+        "*Confidently wrong* means a single answer that was wrong; *refused* means *Cannot "
+        "determine*."
     )
     st.dataframe(
-        ui.results_frame(
-            unc["fault_sets"],
-            {
-                "coverage": "Covers truth",
-                "single_correct": "Right, single answer",
-                "single_wrong": "Confidently wrong",
-                "refused": "Refused",
-                "missed_faults": "Faults called normal",
-                "false_alarms": "Normal called fault",
-            },
-        )
+        pd.DataFrame(
+            [
+                {
+                    "Sensors working": combo(name),
+                    "Contains the truth": pct(r["coverage"]),
+                    "Right, single answer": pct(r["single_correct"]),
+                    "Confidently wrong": pct(r["single_wrong"]),
+                    "Refused": pct(r["refused"]),
+                    "Faults called normal": r["missed_faults"],
+                    "Normal called a fault": r["false_alarms"],
+                }
+                for name, r in unc["fault_sets"].items()
+            ]
+        ),
+        hide_index=True,
     )
 
 st.header("Does it notice a broken sensor?")
 if health:
     st.markdown(
-        f"Share of windows flagged, on {health['recordings']} calibration recordings the "
-        "thresholds never saw. *Clean* is the false-alarm rate."
+        f"Share of windows where the sensor was flagged, on {health['recordings']} calibration "
+        "recordings that the checks never saw. The first row is the false-alarm rate."
     )
-    rates = health["rates"]
     st.dataframe(
-        pd.DataFrame({m: {s: v["flagged"] for s, v in sc.items()} for m, sc in rates.items()})
+        pd.DataFrame(
+            [
+                {
+                    "Injected failure": SCENARIO.get(s, s),
+                    **{
+                        ui.SENSOR_NAME[m]: pct(health["rates"][m][s]["flagged"])
+                        for m in health["rates"]
+                    },
+                }
+                for s in next(iter(health["rates"].values()))
+            ]
+        ),
+        hide_index=True,
     )
 if cons:
     st.markdown(
-        "**With the cross-sensor consistency check** (calibration windows not used for the ranges):"
+        "**Catching a noisy microphone with the cross-sensor check.** The microphone's own "
+        "signal already looks like noise, so it is compared with what vibration and speed "
+        "predict for it (calibration windows not used to build the ranges):"
     )
-    st.dataframe(pd.DataFrame(cons["rates"]).T.drop(columns="windows"))
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "Microphone": SCENARIO.get(s, s),
+                    "Microphone excluded": pct(r["sound_excluded"]),
+                    "Healthy sensor wrongly excluded": pct(r["other_sensor_wrongly_demoted"]),
+                }
+                for s, r in cons["rates"].items()
+            ]
+        ),
+        hide_index=True,
+    )
 
 st.header("How good are the estimates of a missing sensor?")
 if recon:
     st.markdown(
-        "Error normalised by each feature's training spread (lower is better), against "
-        "simply guessing the training average."
+        "Average error, scaled by how much each reading varies in training (lower is better), "
+        "compared with simply guessing the training average."
     )
     st.dataframe(
-        ui.results_frame(
-            recon["estimators"],
-            {
-                "normalised_mae_estimator": "Estimator",
-                "normalised_mae_training_average": "Training average",
-                "unknown_features": "Features marked unknown",
-                "features": "Features",
-            },
-        )
+        pd.DataFrame(
+            [
+                {
+                    "Estimate": estimator(name),
+                    "Our estimate": two(r["normalised_mae_estimator"]),
+                    "Guessing the average": two(r["normalised_mae_training_average"]),
+                    "Readings marked unknown": f"{r['unknown_features']} of {r['features']}",
+                }
+                for name, r in recon["estimators"].items()
+            ]
+        ),
+        hide_index=True,
     )
-hist = ui.load_result("history_metrics.json")
 if hist:
     st.markdown(
-        "**Last healthy reading vs other sensors** (tuning; error divided by the error of "
-        "guessing the training average, so 1.0 means no better than average):"
+        "**The sensor's own last reading vs the other sensors.** Error divided by the error of "
+        "guessing the training average, so 1.00 means no better than guessing:"
     )
     st.dataframe(
         pd.DataFrame(
             [
                 {
                     "Missing sensor": ui.SENSOR_NAME[m],
-                    "Best other sensors": r["best_other_sensors"],
-                    "Other sensors": r["other_sensors_ratio"],
+                    f"From {combo(r['best_other_sensors']).lower()}": two(r["other_sensors_ratio"]),
                     **{
-                        f"Last reading, {a} window(s) old": v
+                        f"Last reading, {a} s old": two(v)
                         for a, v in r["history_ratio_by_age"].items()
                     },
                 }
@@ -134,31 +202,39 @@ if hist:
         hide_index=True,
     )
     st.caption(
-        "**Read with care:** each lab recording holds one fixed speed and condition for its 4.9 s, "
-        "so the last reading is almost always right here. On a real machine that changes, it "
-        "would be much weaker. This is why it is used for at most 4 s, and why estimates are "
-        "never used as evidence."
+        "Read with care: each lab recording holds one fixed speed and condition for its 5 "
+        "seconds, so the last reading is almost always right here. On a real machine that "
+        "changes, it would be much weaker. That is why it is used for at most 4 seconds, and "
+        "why estimates never count as evidence."
     )
 if unc:
-    st.markdown("Range coverage on tuning recordings:")
+    st.markdown("How often the true reading fell inside the estimated range (tuning recordings):")
     st.dataframe(
-        ui.results_frame(
-            unc["ranges"],
-            {
-                "coverage": "Inside range",
-                "worst_feature_coverage": "Worst feature",
-                "mean_width_in_train_std": "Width (training spreads)",
-            },
-        )
+        pd.DataFrame(
+            [
+                {
+                    "Estimate": estimator(name),
+                    "Inside the range": pct(r["coverage"]),
+                    "Worst single reading": pct(r["worst_feature_coverage"]),
+                    "Range width (in training spreads)": two(r["mean_width_in_train_std"]),
+                }
+                for name, r in unc["ranges"].items()
+            ]
+        ),
+        hide_index=True,
     )
 
 st.header("Data and split")
 splits = data.load_splits()
 st.markdown(
-    "MaFaulDa lab recordings (UFRJ), 196 of 1,951 used, 49 per condition. Whole recordings are "
-    "split before cutting windows, so no recording appears in two sets."
+    "MaFaulDa lab recordings (Federal University of Rio de Janeiro): 196 of the 1,951 "
+    "recordings are used, 49 per condition. Whole recordings are assigned to a set before they "
+    "are cut into windows, so no recording appears in two sets."
 )
-st.dataframe(splits.groupby(["class", "split"]).size().unstack()[list(config.SPLIT_COUNTS)])
+table = splits.groupby(["class", "split"]).size().unstack()[list(config.SPLIT_COUNTS)]
+table.index = [ui.class_label(c).capitalize() for c in table.index]
+table.columns = [c.capitalize() for c in table.columns]
+st.dataframe(table)
 
 st.header("Limitations")
 st.markdown(
@@ -167,14 +243,15 @@ st.markdown(
     "- A new machine needs new data and validation.\n"
     "- It cannot create information the remaining sensors do not carry: with speed alone it "
     "always answers *Cannot determine*.\n"
-    "- Measured coverage is below the 90% target in places (see section 2).\n"
-    "- Mild noise on the microphone usually goes unnoticed; vibration has no other sensor able "
-    "to cross-check it, so it relies on its own checks.\n"
-    "- Each 4.9 s recording is looped in the demo, which makes estimates from recent history "
-    "look better than they would on a real machine.\n"
+    "- The candidate sets and ranges sometimes fall short of their 90% aim (see *Does it know "
+    "when it does not know?* above).\n"
+    "- Mild noise on the microphone usually goes unnoticed. No other sensor can cross-check "
+    "vibration, so vibration relies on its own checks.\n"
+    "- Each 5-second recording loops in the demo, which flatters estimates made from the "
+    "sensor's last reading.\n"
     "- Not a safety system."
 )
 st.caption(
-    "Details: docs/SECURITY_REVIEW.md, docs/IMPLEMENTATION_PLAN.md and DISCLOSURE.md in "
+    "Details are in docs/SECURITY_REVIEW.md, docs/IMPLEMENTATION_PLAN.md and DISCLOSURE.md in "
     "the repository."
 )

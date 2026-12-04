@@ -18,9 +18,9 @@ FAILURES = {
 }
 CHART_CHANNEL = {"vibration": 1, "sound": 0, "speed": 0}  # underhang radial, microphone, tachometer
 CHART_TITLE = {
-    "vibration": "Underhang radial acceleration, first 0.1 s",
-    "sound": "Microphone, first 0.1 s",
-    "speed": "Tachometer pulses, first 0.1 s",
+    "vibration": "Inner bearing vibration (radial), first 0.1 s of this second",
+    "sound": "Microphone, first 0.1 s of this second",
+    "speed": "Tachometer, one pulse per turn, first 0.1 s",
 }
 KEY_FEATURES = {
     "vibration": [f"vibration.{c}.rms" for c in config.MODALITIES["vibration"]],
@@ -94,7 +94,7 @@ def _restore_all() -> None:
 # --- replay controls --------------------------------------------------------------------------
 
 names = [f"{r['name']}, {r['speed_hz']:.1f} Hz" for r in session.recordings]
-c1, c2, c3, c4, c5 = st.columns([3.2, 1, 1, 1.4, 1.6], vertical_alignment="bottom")
+c1, c2, c3, c4, c5 = st.columns([2.8, 1, 1, 1.9, 1.5], vertical_alignment="bottom")
 c1.selectbox(
     "Recording (lab data, not used for training)",
     range(len(names)),
@@ -106,7 +106,7 @@ c1.selectbox(
 c2.button(
     "Pause" if session.playing else "Play", on_click=_toggle_play, type="primary", width="stretch"
 )
-c3.button("Step", on_click=_step, width="stretch", help="Advance one window (about 1 s of data)")
+c3.button("Step", on_click=_step, width="stretch", help="Play the next second of the recording")
 c4.segmented_control(
     "Speed", replay.SPEEDS, default=1, format_func=lambda s: f"{s}×", key="speed", on_change=_speed
 )
@@ -121,22 +121,18 @@ first_visit = not st.session_state.get("seen_help", False)
 st.session_state["seen_help"] = True
 with st.expander("How to read this screen", expanded=first_visit):
     st.markdown(
-        "This screen replays real lab recordings of a rotating machine (a motor turning a shaft), "
-        "about one second at a time, from three sensors: **vibration**, **sound** and **rotation "
-        "speed**. Some recordings come from a healthy machine and some from a faulty one; "
-        "SenseFusion is not told which.\n\n"
-        "It answers **two separate questions**:\n\n"
-        "1. **Machine assessment** (the coloured tag): what condition is the *machine* in? "
-        "Likely normal, a likely fault, or *Cannot determine*, with the evidence and what to do "
-        "next.\n"
+        "A lab recording of a rotating machine plays one second at a time, from three sensors: "
+        "vibration, sound and rotation speed. Some recordings are of a healthy machine and some "
+        "of a faulty one, and SenseFusion isn't told which. It answers two separate questions:\n\n"
+        "1. **Machine assessment** (the coloured tag): what state is the *machine* in, how sure "
+        "is it, and what should you do next?\n"
         "2. **Sensor health** (the three panels): can each *sensor* be trusted right now? "
-        "✓ OK, ⚠ Degraded or ✕ Missing, with the reason. Healthy sensors can still report a "
-        "faulty machine.\n\n"
-        "**Simulator (you)** plays the real world: break a sensor, or press **Mystery failure** to "
-        "break one at random. SenseFusion is **never told** what you did; it sees only the "
-        "signals. The **Evaluation view** at the bottom is the answer key, hidden from the "
-        "system."
+        "Working sensors can still report a faulty machine.\n\n"
+        "In the **Simulator** you play the real world: break a sensor, or press **Mystery "
+        "failure**. SenseFusion never sees your choice, only the signals. The **Evaluation view** "
+        "at the bottom of the page is the answer key."
     )
+with st.expander("Words used on this screen"):
     g1, g2 = st.columns(2, gap="large")
     g1.markdown(
         "**Machine conditions**\n\n"
@@ -298,8 +294,8 @@ def monitor() -> None:
     state = "live replay" if session.playing else "paused"
     st.markdown(
         f'<div class="sf-meta">{live}{ui.esc(session.recording["name"])}, '
-        f"{ui.esc(session.position)}, {state}. Replay loops the recording (each is about "
-        "4.9 s long).</div>",
+        f"{ui.esc(session.position)}, {state}. Each recording is about 5 seconds long and "
+        "plays on a loop.</div>",
         unsafe_allow_html=True,
     )
     ui.decision_banner(r.decision, r.timing_ms, changed=session.verdict_changed)

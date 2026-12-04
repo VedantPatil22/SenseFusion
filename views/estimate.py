@@ -24,7 +24,9 @@ if session is None:
 r = session.last_result
 if not r.inferred:
     st.info("All sensors are healthy, so nothing is being estimated. Break one on Live Monitor.")
-    st.page_link("views/live_monitor.py", label="Go to Live Monitor", icon="📟")
+    st.page_link(
+        "views/live_monitor.py", label="Go to Live Monitor", icon=":material/monitor_heart:"
+    )
     st.stop()
 
 choices = list(r.inferred)
@@ -57,7 +59,7 @@ st.markdown(
 st.caption(
     "Two estimators compete feature by feature: a model that predicts this sensor from the healthy "
     "sensors, and the sensor's own last healthy reading (used up to "
-    f"{uncertainty.MAX_HISTORY_AGE} windows, about 4 s, old). The one with the smaller error on "
+    f"about {uncertainty.MAX_HISTORY_AGE} seconds old). The one with the smaller error on "
     "held-out recordings at this gap wins. "
     f"{len(est.unknown_features)} of {len(est.values)} features are unknown: neither could beat "
     "simply guessing the training average. Note: each lab recording is steady for its 4.9 s, so "
@@ -138,7 +140,7 @@ fig.update_layout(
     paper_bgcolor=ui.PANEL,
     plot_bgcolor=ui.PANEL,
     legend={"orientation": "h", "y": 1.1},
-    xaxis={"title": "Window (replay step)"},
+    xaxis={"title": "Second of replay"},
     yaxis={"title": ui.feature_label(feature)},
 )
 st.plotly_chart(fig, config={"displayModeBar": False})
@@ -169,6 +171,6 @@ bars.update_layout(
 st.plotly_chart(bars, config={"displayModeBar": False})
 st.caption(
     "Which inputs the estimator uses most across all training data. This is not proof of "
-    "cause for this particular window."
+    "cause for this particular second."
 )
 st.caption(f"Sensor channels: {', '.join(config.MODALITIES[m])}.")

@@ -200,6 +200,12 @@ def load_result(name: str) -> dict | None:
 # --- formatting -------------------------------------------------------------------------------
 
 
+def combo_label(name: str) -> str:
+    """'vibration+sound' -> 'Vibration + sound'."""
+    text = " + ".join(SENSOR_NAME[m].lower() for m in name.split("+"))
+    return text[:1].upper() + text[1:]
+
+
 def class_label(cls: str) -> str:
     return CLASS_NAME.get(cls, cls)
 
@@ -210,27 +216,42 @@ def outcome_label(outcome: str) -> str:
     return outcome
 
 
+# MaFaulDa names the two bearings "underhang" (between motor and rotor) and "overhang" (beyond the
+# rotor). Visitors see plain names; the dataset names stay in the code and the docs.
+BEARING = {"underhang": "inner bearing", "overhang": "outer bearing"}
+BAND = {
+    "band_0_200": "share of energy below 200 Hz",
+    "band_200_1000": "share of energy 200 Hz-1 kHz",
+    "band_1000_5000": "share of energy 1-5 kHz",
+    "band_5000_25600": "share of energy above 5 kHz",
+}
+
+
+def channel_label(channel: str) -> str:
+    """'underhang_radial' -> 'inner bearing, radial'."""
+    position, direction = channel.split("_")
+    label = f"{BEARING.get(position, position)}, {direction}"
+    return label[:1].upper() + label[1:]
+
+
 def feature_label(name: str) -> str:
-    """'vibration.underhang_radial.rms' -> 'underhang radial: RMS'."""
+    """'vibration.underhang_radial.rms' -> 'inner bearing, radial: vibration level (RMS)'."""
     parts = name.split(".")[1:]
+    modality = name.split(".")[0]
     nice = {
-        "rms": "RMS level",
+        "rms": "vibration level (RMS)" if modality == "vibration" else "loudness (RMS)",
         "p2p": "peak to peak",
-        "kurtosis": "kurtosis",
-        "crest": "crest factor",
-        "dominant_hz": "dominant frequency (Hz)",
-        "zcr_hz": "zero crossings per s",
-        "centroid_hz": "spectral centroid (Hz)",
+        "kurtosis": "spikiness (kurtosis)",
+        "crest": "peak to average ratio",
+        "dominant_hz": "strongest frequency (Hz)",
+        "zcr_hz": "sign changes per second",
+        "centroid_hz": "average pitch (Hz)",
         "rotation_hz": "rotation speed (Hz)",
     }
     last = parts[-1]
-    if last.startswith("band_"):
-        lo, hi = last.split("_")[1:]
-        last_nice = f"energy share {int(lo) / 1000:g}-{int(hi) / 1000:g} kHz (log)"
-    else:
-        last_nice = nice.get(last, last)
+    last_nice = BAND.get(last) or nice.get(last, last)
     if len(parts) == 2:
-        return f"{parts[0].replace('_', ' ')}: {last_nice}"
+        return f"{channel_label(parts[0])}: {last_nice}"
     modality = name.split(".")[0]
     if modality == "speed":
         return "Rotation speed (Hz)"

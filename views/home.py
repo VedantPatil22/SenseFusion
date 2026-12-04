@@ -6,11 +6,15 @@ import streamlit.components.v1 as components
 from sensefusion import pipeline_animation
 
 st.title("SenseFusion")
-st.markdown(
+pitch, start = st.columns([4, 1.2], vertical_alignment="center", gap="large")
+pitch.markdown(
     "#### When a sensor on a machine fails, SenseFusion keeps assessing the machine with the "
     "sensors that still work, and says plainly what it measured, what it estimated and what "
     "it cannot know."
 )
+if start.button("Start the demo", type="primary", width="stretch", key="start_top"):
+    st.switch_page("views/live_monitor.py")
+start.caption("About two minutes. No setup needed.")
 
 left, right = st.columns([3, 2], gap="large")
 with left:
@@ -28,16 +32,15 @@ with left:
     )
     st.subheader("What it does")
     st.markdown(
-        "- **Checks every sensor** each second and marks it OK, Degraded or Missing, with the "
-        "reason.\n"
-        "- **Keeps working** with a model built for exactly the sensors that are still healthy.\n"
-        "- **Estimates the missing sensor's key readings** with a range, always labelled "
-        "*Inferred* and never used as evidence.\n"
-        "- **Says *Cannot determine*** when the evidence does not single out one condition, and "
-        "names the sensor to restore first.\n"
-        "- **Checks itself after a repair**: compares its earlier estimates with the returned "
-        "sensor before trusting it again.\n"
-        "- **Shows its blind spots**: which faults each set of sensors can and cannot tell apart."
+        "Every second it checks each sensor and marks it OK, Degraded or Missing, with the "
+        "reason. It then judges the machine using only the sensors it trusts, with a model "
+        "trained for exactly that set of sensors.\n\n"
+        "If a sensor is lost, it estimates that sensor's main readings and shows them with a "
+        "range, marked as estimates. They are never fed into the diagnosis. When the evidence "
+        "could point to more than one fault, it says *Cannot determine* and tells you which "
+        "sensor would settle it. When a sensor comes back, it compares the new readings with its "
+        "earlier estimates for a few seconds before trusting it again.\n\n"
+        "The Blind Spot Map shows which faults each set of sensors can and cannot tell apart."
     )
 
 with right:
@@ -50,7 +53,7 @@ with right:
         "readings (amber, dashed, with a range). The guide strip says where to look next.\n"
         "4. Restore the sensor and watch the recovery check before it is trusted again."
     )
-    if st.button("Start the demo", type="primary"):
+    if st.button("Start the demo", type="primary", key="start_steps"):
         st.switch_page("views/live_monitor.py")
 
 st.subheader("How it works")
@@ -80,31 +83,31 @@ pages = [
     (
         "views/live_monitor.py",
         "Live Monitor",
-        "📟",
+        ":material/monitor_heart:",
         "Start here. Play a recording, break a sensor, and watch the assessment change.",
     ),
     (
         "views/estimate.py",
         "Inside the Estimate",
-        "🔍",
+        ":material/query_stats:",
         "When a sensor is broken: what SenseFusion estimates in its place, and how sure it is.",
     ),
     (
         "views/recovery.py",
         "Recovery & Trust",
-        "🔁",
+        ":material/restart_alt:",
         "When a sensor comes back: the check it must pass before it is trusted again.",
     ),
     (
         "views/blind_spot.py",
         "Blind Spot Map",
-        "🗺",
+        ":material/grid_view:",
         "Which faults each set of working sensors can and cannot tell apart.",
     ),
     (
         "views/proof.py",
         "Proof & Limits",
-        "📊",
+        ":material/fact_check:",
         "Measured results, comparisons with simpler methods, and what the system cannot do.",
     ),
 ]
