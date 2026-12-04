@@ -418,3 +418,53 @@ def test_a_fresh_server_shows_the_setup_screen_instead_of_failing(monkeypatch):
     finally:
         hold.set()
         st.cache_resource.clear()
+
+
+def test_welcome_steps_show_once_and_only_over_home():
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()  # first visit lands on Home
+    text = " ".join(m.value for m in at.markdown)
+    welcome = next(m.value for m in at.markdown if "\n1. " in m.value and "Mystery" in m.value)
+    assert welcome.count("\n7. ") == 1 and "\n8. " not in welcome  # the tour's seven points
+    for page in ("Live Monitor", "Inside the Estimate", "Blind Spot Map", "Proof & Limits"):
+        assert page in welcome, page
+    assert "has the rest" not in text
+    assert "Got it" in [b.label for b in at.button]
+    assert "Go to Live Monitor" not in [b.label for b in at.button]  # it keeps you on Home
+    at.run()  # Home again in the same visit
+    assert "Got it" not in [b.label for b in at.button]
+
+
+def test_welcome_waits_for_home_when_the_visit_starts_elsewhere():
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT)
+    at.switch_page("views/guide.py").run()  # a direct link to another page
+    assert "Got it" not in [b.label for b in at.button]
+    at.switch_page("views/home.py").run()
+    assert "Got it" in [b.label for b in at.button]
+
+
+def test_guide_page_collects_the_help_in_one_place():
+    at = _page("views/guide.py")
+    assert not at.exception
+    headings = " ".join(h.value for h in at.subheader)
+    for section in (
+        "A two-minute tour",
+        "What each failure does",
+        "Which page answers what",
+        "Run it on your own computer",
+        "Words used on the site",
+    ):
+        assert section in headings, section
+    assert "Common questions" not in headings
+    text = " ".join(m.value for m in at.markdown)
+    assert "flat signal (stuck)" in text  # the failure table uses the site's own reasons
+    assert "sensefusion.prepare --run" in text
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_live_monitor_points_to_the_guide_for_words():
+    at = _page("views/live_monitor.py")
+    assert not at.exception
+    assert "Words used on this screen" not in [e.label for e in at.expander]
+    links = [link.proto.label for link in at.get("page_link")]
+    assert any("Help & Guide" in label for label in links)

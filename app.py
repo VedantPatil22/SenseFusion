@@ -19,6 +19,7 @@ pages = [
     st.Page("views/recovery.py", title="Recovery & Trust", icon=":material/restart_alt:"),
     st.Page("views/blind_spot.py", title="Blind Spot Map", icon=":material/grid_view:"),
     st.Page("views/proof.py", title="Proof & Limits", icon=":material/fact_check:"),
+    st.Page("views/guide.py", title="Help & Guide", icon=":material/help:"),
 ]
 nav = st.navigation(pages)
 ui.sidebar_notices()

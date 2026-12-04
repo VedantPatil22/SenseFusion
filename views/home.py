@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from sensefusion import pipeline_animation
+from sensefusion import pipeline_animation, ui
 
 # --- hero ---------------------------------------------------------------------------------------
 st.title("SenseFusion")
@@ -151,6 +151,12 @@ with g1:
             ":material/fact_check:",
             "Measured results and what the system cannot do.",
         ),
+        (
+            "views/guide.py",
+            "Help & Guide",
+            ":material/help:",
+            "A short tour, what each failure does, and the words used on the site.",
+        ),
     ]
     for path, title, icon, purpose in pages:
         c1, c2 = st.columns([1.4, 3], vertical_alignment="center")
@@ -167,3 +173,6 @@ with g2:
         "Three working sensors can still report a faulty machine: sensor health and machine "
         "condition are judged separately."
     )
+
+# The welcome steps open over Home, once per visit, after the page itself is drawn.
+ui.show_welcome_once()

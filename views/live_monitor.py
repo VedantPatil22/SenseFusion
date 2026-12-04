@@ -130,9 +130,7 @@ c5.button(
     help="Clears trust, adapted ranges, history, failures and the event log",
 )
 
-first_visit = not st.session_state.get("seen_help", False)
-st.session_state["seen_help"] = True
-with st.expander("How to read this screen", expanded=first_visit):
+with st.expander("How to read this screen"):
     st.markdown(
         "A lab recording of a rotating machine plays one second at a time, from three sensors: "
         "vibration, sound and rotation speed. Some recordings are of a healthy machine and some "
@@ -145,27 +143,11 @@ with st.expander("How to read this screen", expanded=first_visit):
         "failure**. SenseFusion never sees your choice, only the signals. The **Evaluation view** "
         "at the bottom of the page is the answer key."
     )
-with st.expander("Words used on this screen"):
-    g1, g2 = st.columns(2, gap="large")
-    g1.markdown(
-        "**Machine conditions**\n\n"
-        "- **Normal:** nothing wrong.\n"
-        "- **Imbalance:** the rotor's mass is uneven, so it shakes once per turn.\n"
-        "- **Horizontal / vertical misalignment:** the two shafts are offset sideways or up and "
-        "down, which strains the coupling.\n"
-        "- **Cannot determine:** the evidence fits more than one condition, so it does not guess."
-    )
-    g2.markdown(
-        "**Labels and numbers**\n\n"
-        "- ● **Observed:** measured by a working sensor; used as evidence.\n"
-        "- ◐ **Inferred:** estimated from the other sensors or the sensor's last healthy "
-        "reading; shown for information, **never used as evidence**.\n"
-        "- ○ **Unknown:** nothing usable.\n"
-        "- **Quality score:** how normal a sensor's readings look (1 = typical, 0 = far from "
-        "normal). Not a probability.\n"
-        "- **Model score:** how strongly the model leans to each condition, from working sensors "
-        "only."
-    )
+st.page_link(
+    "views/guide.py",
+    label="Words used on this screen, and what each failure does: Help & Guide",
+    icon=":material/help:",
+)
 
 # --- simulator (drawn inside the live section, so the status bar above it stays current) ---
 

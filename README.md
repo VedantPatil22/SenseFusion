@@ -7,11 +7,15 @@ Built for the SpectoV National Hackathon (SNH '26), AI track, problem SNH-AI-04.
 > Working prototype. It replays recorded lab data (MaFaulDa) and lets you break the sensors on
 > purpose. It is not connected to a real machine and is not a safety system.
 
+**Open it in your browser: https://sensefusion-monitor.streamlit.app**
+(free hosting: after a quiet spell the site may need a minute to wake up, and if its server was
+restarted it sets itself up again, which takes about 20 to 30 minutes).
+
 ## See it without installing
-The screenshots below are from the real app; the demo video is linked in the SNH '26 submission.
-To run it yourself, see *Run it in one command* below. This repository does not re-publish the
-MaFaulDa recordings (they carry no licence that allows it), so the setup downloads the ones it
-needs from the official MaFaulDa server.
+The screenshots below are from the real site; the demo video is linked in the SNH '26 submission.
+To run it on your own computer, see *Run it in one command* below. This repository does not
+re-publish the MaFaulDa recordings (they carry no licence that allows it), so the setup downloads
+the ones it needs from the official MaFaulDa server.
 
 **A sensor fails.** Vibration is disconnected and SenseFusion is not told. It flags the sensor,
 stops using it, estimates its readings in amber and answers *Cannot determine* rather than guess.

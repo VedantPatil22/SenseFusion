@@ -168,6 +168,33 @@ def sidebar_notices() -> None:
     )
 
 
+@st.dialog("Welcome to SenseFusion", width="small")
+def _welcome() -> None:
+    st.markdown(
+        "A lab machine, three sensors, and you decide which one breaks.\n\n"
+        "1. **Live Monitor:** press **Step**. All three sensors work.\n"
+        "2. Set **Vibration** to **Disconnect** and press Step three times. It is flagged, with "
+        "the reason, and the verdict changes.\n"
+        "3. **Inside the Estimate:** its lost readings, estimated with a range. The verdict does "
+        "not use them.\n"
+        "4. **Blind Spot Map:** what the remaining sensors can still tell apart.\n"
+        "5. Set Vibration back to **Healthy** and press Step three times. It is trusted again.\n"
+        "6. **Mystery failure** breaks a sensor in secret; the Evaluation view shows if it was "
+        "found.\n"
+        "7. **Proof & Limits:** the measured results and what it cannot do."
+    )
+    if st.button("Got it", type="primary", width="stretch"):
+        st.rerun()
+
+
+def show_welcome_once() -> None:
+    """Shown from the Home page, once per visit; the Help & Guide page keeps the steps."""
+    if st.session_state.get("welcomed"):
+        return
+    st.session_state["welcomed"] = True
+    _welcome()
+
+
 # --- models and session -----------------------------------------------------------------------
 
 

@@ -64,7 +64,7 @@ Three perfectly working sensors can still report a faulty machine.
 
 | Block | What it does |
 |---|---|
-| **Page list**: Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits | Moves between pages. Your replay keeps its state when you switch pages: the broken sensor stays broken, and the estimate pages show the same moment. |
+| **Page list**: Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits, Help & Guide | Moves between pages. Your replay keeps its state when you switch pages: the broken sensor stays broken, and the estimate pages show the same moment. |
 | **Replay line** (small dot plus "Replaying lab recordings (MaFaulDa). Failures are injected on purpose.") | An honesty notice. It changes nothing. It is there so nobody mistakes the demo for a live machine. |
 
 ---
@@ -73,16 +73,20 @@ Three perfectly working sensors can still report a faulty machine.
 
 The front door. It explains the project in about a minute and sends you to the demo.
 
+**Welcome window (first visit only).** The first time you reach Home in a visit, a small window
+opens over the page with the seven tour steps in short form and a **Got it** button that closes it and keeps you
+on Home. It does not come back during that visit; the same help stays on the **Help & Guide** page.
+
 | Block | What it shows | What it changes |
 |---|---|---|
 | **Title and headline** ("When a sensor fails, it keeps judging the machine and says what it can't know.") | The whole idea in one line, plus a short description. | Nothing. |
-| **Start the demo** button (blue, right) | Opens Live Monitor. | Only moves you to that page. |
+| **Start the demo** button (blue, under the description) | Opens Live Monitor. | Only moves you to that page. |
 | **See it in 12 seconds** | An animation of the flow: data comes in → a sensor fails → health checks catch it → the model uses only trusted sensors → the estimate is shown in amber but kept out of the decision. | Nothing. Purely explanatory. |
 | **Same idea as a still diagram** (fold-out) | The same flow as a static diagram, for people who prefer not to watch motion. The dotted arrow reads "shown, never used as evidence". | Nothing. |
 | **Try it** (4 steps: Play, Break a sensor, Watch it adapt, Restore it) | The quickest recipe for the demo. | Nothing. |
 | **The problem / Who it is for / What it does** | Three short columns: why sensors failing matters, the user (a maintenance technician), and the answer. | Nothing. |
 | **What the challenge asks, and where to see it** | Two tables mapping each requirement of problem statement SNH-AI-04 to the page where a judge can check it. | Nothing. Use it as a checklist when presenting. |
-| **Pages** | A link to each page with one line on what it is for. | Moves you to that page. |
+| **Pages** | A link to each page, including Help & Guide, with one line on what it is for. | Moves you to that page. |
 | **Machine conditions** | Plain explanations of the four conditions. | Nothing. |
 
 ---
@@ -101,11 +105,11 @@ This is where everything happens. From top to bottom:
 | **Speed 1× / 2× / 4×** | How fast Play runs: 1, 2 or 4 seconds of data per real second. | Speed only. It changes nothing about the results. |
 | **Reset session** | Starts fresh. | Clears trust scores, adjusted ranges, history, all failures and the event log. Use it between demos. |
 
-### 5.2 "How to read this screen" and "Words used on this screen"
+### 5.2 "How to read this screen" and the link to Help & Guide
 
-Two fold-out help boxes. The first is open on your first visit and explains the two questions
-(machine vs sensors), the Simulator and the Evaluation view. The second is a small glossary (the
-same words as Part 2). They change nothing.
+A closed fold-out that explains the two questions (machine vs sensors), the Simulator and the
+Evaluation view, and a link to the **Help & Guide** page for the words used on the screen and what
+each failure does. They change nothing.
 
 ### 5.3 Status bar (thin bar that stays pinned at the top while you scroll)
 
@@ -293,7 +297,23 @@ This page has no controls. It is the evidence page for judges.
 
 ---
 
-## Part 10. Ready-made demo scripts
+## Part 10. Help & Guide
+
+The last page in the sidebar. It collects all the help in one place, so the other pages stay short.
+
+| Block | What it shows |
+|---|---|
+| **A two-minute tour** | Seven steps through the whole demo, covering each part of the brief (flagging with a reason, estimates kept out of the verdict, the Blind Spot Map, recovery), with a link to Live Monitor. |
+| **What each failure does** | Each Simulator choice, the status it produces and the reason the site shows (the same table as Part 12 below). |
+| **Which page answers what** | One question per page, with a link to it. |
+| **Run it on your own computer** | The one-command setup, with a link to the README. |
+| **Words used on the site** | The glossary: conditions, sensor status, Observed / Inferred / Unknown, the scores and ranges. |
+
+It changes nothing; every block is explanation or a link.
+
+---
+
+## Part 11. Ready-made demo scripts
 
 ### A. The 2-minute judge demo
 
@@ -329,7 +349,7 @@ rotation speed", and you can see how much more it refuses there.
 
 ---
 
-## Part 11. What each failure should produce (quick table)
+## Part 12. What each failure should produce (quick table)
 
 | You set | Status you should see | Reason shown |
 |---|---|---|
@@ -349,7 +369,7 @@ at the loop point can pass once. This is documented as S39 in `docs/SECURITY_REV
 
 ---
 
-## Part 12. Troubleshooting
+## Part 13. Troubleshooting
 
 | Problem | Fix |
 |---|---|
