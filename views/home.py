@@ -87,8 +87,7 @@ p3.markdown(
 st.divider()
 st.subheader("What the challenge asks, and where to see it")
 st.markdown(
-    "Problem statement SNH-AI-04, *AI for Missing-Sensor Intelligence*. Each line names the "
-    "page where you can check it yourself.\n\n"
+    "Each line names the page where you can check it yourself.\n\n"
     "| The brief asks the system to | Where to see it |\n"
     "|---|---|\n"
     "| **Detect missing or degraded** modalities | *Live Monitor*: each sensor panel shows "
@@ -168,12 +167,3 @@ with g2:
         "Three working sensors can still report a faulty machine: sensor health and machine "
         "condition are judged separately."
     )
-
-st.divider()
-st.caption(
-    "Prototype for the SpectoV National Hackathon (SNH '26), AI track. Built with Python, "
-    "scikit-learn (random forests and split-conformal uncertainty) and Streamlit. Data: MaFaulDa "
-    "lab recordings from the Federal University of Rio de Janeiro, replayed with failures "
-    "injected on purpose. Not connected to any machine and not a safety system. Measured "
-    "results and limits are on Proof & Limits."
-)

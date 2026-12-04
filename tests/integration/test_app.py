@@ -27,9 +27,9 @@ def test_home_page_loads_with_notice_and_start_button():
     # Guide section 4 and CLAUDE.md rule 8: the replay notice is on every page (in the sidebar).
     sidebar = " ".join(m.value for m in at.sidebar.markdown)
     assert "Replaying lab recordings" in sidebar and "injected on purpose" in sidebar
-    assert "safety" not in sidebar.lower()  # stated on Home and Proof & Limits instead
-    page = " ".join(c.value for c in at.caption)
-    assert "not a safety system" in page.lower()
+    assert "safety" not in sidebar.lower()  # stated once, in the Proof & Limits limitations
+    proof = _page("views/proof.py")
+    assert "not a safety system" in " ".join(m.value for m in proof.markdown).lower()
 
 
 @needs_models

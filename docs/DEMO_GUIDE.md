@@ -84,7 +84,6 @@ The front door. It explains the project in about a minute and sends you to the d
 | **What the challenge asks, and where to see it** | Two tables mapping each requirement of problem statement SNH-AI-04 to the page where a judge can check it. | Nothing. Use it as a checklist when presenting. |
 | **Pages** | A link to each page with one line on what it is for. | Moves you to that page. |
 | **Machine conditions** | Plain explanations of the four conditions. | Nothing. |
-| **Footer** | Tools used, data source, and "not a safety system". | Nothing. |
 
 ---
 

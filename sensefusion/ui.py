@@ -160,7 +160,7 @@ def apply_style() -> None:
 
 def sidebar_notices() -> None:
     # Guide section 4 / CLAUDE.md rule 8: every page says it replays recorded data. "Not a safety
-    # system" is stated in the Home footer and on Proof & Limits (guide section 8).
+    # system" is stated in the Proof & Limits limitations (guide section 8).
     st.sidebar.markdown(
         '<div class="sf-replay"><span class="dot"></span>Replaying lab recordings (MaFaulDa). '
         "Failures are injected on purpose.</div>",

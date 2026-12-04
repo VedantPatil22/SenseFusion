@@ -18,8 +18,10 @@ HTML = (
 """
     + FONT_FACES
     + """
-  body { margin: 0; background: transparent; font-family: Barlow, "Segoe UI", sans-serif; }
-  svg { width: 100%; height: auto; display: block; }
+  html, body { margin: 0; overflow: hidden; }
+  body { background: transparent; font-family: Barlow, "Segoe UI", sans-serif; }
+  /* Never taller than its frame on Home (345 px), so it never needs a scrollbar. */
+  svg { width: 100%; height: auto; max-height: 340px; display: block; }
   .box { fill: #FFFFFF; stroke: #C9D1D6; stroke-width: 1.5; }
   .name { font-size: 16px; font-weight: 600; fill: #1C2B34; }
   .small { font-size: 13px; fill: #4A5961; }
@@ -51,7 +53,7 @@ HTML = (
   @keyframes cap3 { 0%, 75% { opacity: 0; } 78%, 98% { opacity: 1; } 100% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<svg viewBox="0 0 900 340" role="img" aria-labelledby="t d">
+<svg viewBox="0 0 900 340" preserveAspectRatio="xMinYMid meet" role="img" aria-labelledby="t d">
   <title id="t">How SenseFusion works</title>
   <desc id="d">Three sensors feed health checks, then a model that uses observed data only, then
   the machine assessment. When the sound sensor fails, its readings are estimated and shown but
