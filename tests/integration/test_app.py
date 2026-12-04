@@ -140,7 +140,7 @@ def test_estimate_page_shows_inferred_values_for_a_missing_sensor():
     assert not at.exception
     html = " ".join(m.value for m in at.markdown)
     assert "Inferred" in html and "≈" in html
-    assert "these values are estimates, not measurements" in html
+    assert "The values below are estimates" in html
 
 
 @needs_models

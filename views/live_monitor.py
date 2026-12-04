@@ -173,8 +173,8 @@ with st.expander("Words used on this screen"):
 def simulator() -> None:
     with st.container(border=True):
         st.markdown(
-            '<div class="sf-section">Simulator (you)<span>: decide what goes wrong. SenseFusion is '
-            "not told what you choose.</span></div>",
+            '<div class="sf-section">Simulator (you)<span>: break sensors here. SenseFusion is not '
+            "told what you chose; it only sees the signals.</span></div>",
             unsafe_allow_html=True,
         )
         if session.mystery:
@@ -285,7 +285,7 @@ def estimates_section(r) -> None:
         return
     st.markdown(
         '<div class="sf-section">Estimated readings for sensors that are not trusted<span>: '
-        "shown so you are not left blind, never used to judge the machine</span></div>",
+        "the machine assessment does not use them</span></div>",
         unsafe_allow_html=True,
     )
     for m, est in r.inferred.items():

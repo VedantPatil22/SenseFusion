@@ -61,7 +61,7 @@ if final:
         f"**Final results on {final['recordings']} held-out test recordings** "
         f"({final['windows']} windows), 9 per condition. The system never trained, tuned or "
         "calibrated on them. The design was frozen first, and the test set was opened once, "
-        "under that freeze. Weak results are shown as they are.\n\n" + WINDOW_NOTE
+        "under that freeze.\n\n" + WINDOW_NOTE
     )
     st.caption(
         f"Design frozen at commit {prov['freeze']['git_commit']} on "
@@ -79,7 +79,7 @@ else:
     st.markdown(
         "Development results, measured on recordings the models were **not trained on** "
         "(tuning and calibration splits). The final test-set results replace them after the "
-        "design is frozen. Weak results are shown as they are.\n\n" + WINDOW_NOTE
+        "design is frozen.\n\n" + WINDOW_NOTE
     )
     tuning = ui.load_result("tuning_metrics.json")
     unc = ui.load_result("uncertainty_metrics.json")
@@ -117,7 +117,7 @@ if final:
         f"{cells[weakest]['singled_out']:.0%} of seconds even with all sensors."
     )
 
-st.header("Does it still assess the machine when a sensor is lost?")
+st.header("Accuracy with a sensor lost")
 if tuning:
     st.markdown(
         f"Balanced accuracy (the average of per-condition accuracy) on {tuning['recordings']} "
@@ -160,14 +160,14 @@ if tuning:
     for name, ours, theirs in beaten:
         note += (
             f" **A simpler method wins** with {combo(name).lower()} working: filling the lost "
-            f"sensor scores {theirs:.0%} against our {ours:.0%}. We report it rather than hide it."
+            f"sensor scores {theirs:.0%} against our {ours:.0%}."
         )
         if "vibration" in name:
             note += (
                 f" With only {final['recordings'] if final else tuning['recordings']} recordings "
                 f"the gap of {theirs - ours:.0%} is about two recordings, so it may not hold on "
-                "more data. Vibration carries most of the fault information, which is why "
-                "filling in the other sensor costs little here."
+                "more data. Vibration alone already singles out most faults (Blind Spot Map), "
+                "so filling in the other sensor costs little here."
             )
     st.markdown(note)
     if final:
@@ -187,7 +187,7 @@ if tuning:
             hide_index=True,
         )
 
-st.header("Does it know when it does not know?")
+st.header("Candidate sets and refusals")
 if unc:
     st.markdown(
         f"On {unc['recordings']} {source(unc, 'tuning')}. The candidate sets aim to contain the "
@@ -213,7 +213,7 @@ if unc:
         hide_index=True,
     )
 
-st.header("Does it notice a broken sensor?")
+st.header("Detecting a broken sensor")
 if health:
     st.markdown(
         f"Share of windows where the sensor was flagged, on {health['recordings']} "
@@ -256,7 +256,7 @@ if cons:
         hide_index=True,
     )
 
-st.header("How good are the estimates of a missing sensor?")
+st.header("Estimates of a missing sensor")
 if recon:
     st.markdown(
         "Average error, scaled by how much each reading varies in training (lower is better), "
@@ -299,7 +299,7 @@ if hist:
         hide_index=True,
     )
     st.caption(
-        "Read with care: each lab recording holds one fixed speed and condition for its 5 "
+        "Each lab recording holds one fixed speed and condition for its 5 "
         "seconds, so the last reading is almost always right here. On a real machine that "
         "changes, it would be much weaker. That is why it is used for at most 4 seconds, and "
         "why estimates never count as evidence."
@@ -324,7 +324,7 @@ if unc:
     )
 
 if final:
-    st.header("How fast is it?")
+    st.header("Processing time")
     t = final["timing"]
     st.markdown(
         f"Time to process one second of data through every step (checks, models, estimates, "
@@ -351,10 +351,10 @@ st.markdown(
     "- Lab data only, from one test rig; failures are injected by software, not real faults.\n"
     "- Four conditions; bearing faults are not covered.\n"
     "- A new machine needs new data and validation.\n"
-    "- It cannot create information the remaining sensors do not carry: with speed alone it "
+    "- A fault the remaining sensors do not show cannot be recovered: with speed alone it "
     "always answers *Cannot determine*.\n"
-    "- The candidate sets and ranges sometimes fall short of their 90% aim (see *Does it know "
-    "when it does not know?* above).\n"
+    "- The candidate sets and ranges sometimes fall short of their 90% aim (see *Candidate sets "
+    "and refusals* above).\n"
     "- Mild noise on the microphone usually goes unnoticed. No other sensor can cross-check "
     "vibration, so vibration relies on its own checks.\n"
     "- Each 5-second recording loops in the demo, which flatters estimates made from the "

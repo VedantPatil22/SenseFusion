@@ -18,7 +18,12 @@ cta.caption("Takes about two minutes. Nothing to install.")
 
 # --- the story in motion -------------------------------------------------------------------
 st.subheader("See it in 12 seconds")
-st.iframe(pipeline_animation.HTML, height=345)  # our own fixed HTML, never user input
+st.iframe(  # our own fixed HTML, never user input
+    pipeline_animation.HTML,
+    height=345,
+    alt="Animation: the sound sensor fails, its readings are estimated, and it is checked "
+    "for three seconds after it returns.",
+)
 with st.expander("Same idea as a still diagram"):
     st.graphviz_chart(
         """
@@ -47,8 +52,8 @@ steps[1].markdown(
     "random. SenseFusion is not told which."
 )
 steps[2].markdown(
-    "**3. Watch it adapt**  \nIt finds the faulty sensor, changes its verdict and estimates the "
-    "lost readings, shown in amber."
+    "**3. Watch it adapt**  \nIt finds the faulty sensor and changes its verdict. The lost "
+    "readings appear as estimates in amber."
 )
 steps[3].markdown(
     "**4. Restore it**  \nThe sensor must agree with the others for three seconds before it "
@@ -61,8 +66,8 @@ p1, p2, p3 = st.columns(3, gap="large")
 p1.markdown(
     "#### The problem\n"
     "Sensors on machines fail all the time: cables come loose, microphones pick up noise, "
-    "packets drop. Most systems then stop, or quietly fill the gap with zeros or averages, and "
-    "the person reading the alert can't tell how far to trust it."
+    "packets drop. Most systems then stop, or fill the gap with zeros or averages without "
+    "saying so, and the person reading the alert can't tell how far to trust it."
 )
 p2.markdown(
     "#### Who it is for\n"
@@ -71,9 +76,12 @@ p2.markdown(
 )
 p3.markdown(
     "#### What it does\n"
-    "It checks every sensor each second, judges the machine only with the ones it trusts, "
-    "shows estimates for the rest without counting them as evidence, and says *Cannot "
-    "determine* when the evidence fits more than one fault."
+    "Every second, each sensor goes through eight health checks, and sound and speed are "
+    "also compared with what the other sensors predict for them. The verdict comes from one "
+    "of seven models, the one trained for exactly the sensors that passed. A failed sensor's "
+    "readings are estimated with a range but "
+    "kept out of the verdict, and when two or more faults fit, the answer is *Cannot "
+    "determine*."
 )
 
 # --- the brief, point by point ------------------------------------------------------------
@@ -158,8 +166,8 @@ with g2:
         "- **Imbalance:** the rotor's mass is uneven, so the machine shakes once per turn.\n"
         "- **Horizontal misalignment:** the two shafts are offset sideways.\n"
         "- **Vertical misalignment:** the two shafts are offset up or down.\n\n"
-        "Working sensors and a healthy machine are different things: three working sensors can "
-        "still report a faulty machine."
+        "Three working sensors can still report a faulty machine: sensor health and machine "
+        "condition are judged separately."
     )
 
 st.divider()
@@ -167,6 +175,6 @@ st.caption(
     "Prototype for the SpectoV National Hackathon (SNH '26), AI track. Built with Python, "
     "scikit-learn (random forests and split-conformal uncertainty) and Streamlit. Data: MaFaulDa "
     "lab recordings from the Federal University of Rio de Janeiro, replayed with failures "
-    "injected on purpose. Not connected to any machine and not a safety system. Potential value, "
-    "not proven: measured results and limits are on Proof & Limits."
+    "injected on purpose. Not connected to any machine and not a safety system. Measured "
+    "results and limits are on Proof & Limits."
 )

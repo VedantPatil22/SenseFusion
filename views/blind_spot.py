@@ -109,7 +109,7 @@ if best != full and gap < one_recording:
         f"- {ui.combo_label(best)} and all three sensors differ by {gap * 100:.0f} points, less "
         f"than one recording (about {one_recording * 100:.0f} points), so treat them as equally "
         "good here. "
-        "All three sensors also keep working when one of them fails."
+        "With all three sensors, two are still left when one fails."
     )
 
 st.subheader("Cell details")

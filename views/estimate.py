@@ -11,9 +11,9 @@ from sensefusion import config, features, ui, uncertainty
 st.title("Inside the Estimate")
 st.markdown(
     "When a sensor is broken or missing, SenseFusion still shows what its readings probably are, "
-    "so the technician is not left blind. These are **estimates, never measurements**: they are "
-    "marked ◐ Inferred, drawn in dashed amber with a range, and never used to judge the machine. "
-    "This page shows each estimate, where it came from and how far to trust it."
+    "so the technician is not left blind. They are estimates, marked ◐ Inferred and drawn in "
+    "dashed amber with a range, and the machine assessment does not use them. This page shows "
+    "where each estimate came from and how far to trust it."
 )
 
 session = ui.get_session()
@@ -47,8 +47,8 @@ trust, compared = session.engine.tracker.trust(key)
 
 st.markdown(
     f"{ui.provenance_html('inferred' if est.label != 'Unknown' else 'unknown')} "
-    f"&nbsp; **{ui.SENSOR_NAME[m]} is {r.status[m].lower()}**: these values are estimates, not "
-    "measurements.",
+    f"&nbsp; **{ui.SENSOR_NAME[m]} is {r.status[m].lower()}.** The values below are "
+    "estimates.",
     unsafe_allow_html=True,
 )
 st.markdown(
@@ -58,13 +58,13 @@ st.markdown(
     "evidence yet)"
 )
 st.caption(
-    "Two estimators compete feature by feature: a model that predicts this sensor from the healthy "
-    "sensors, and the sensor's own last healthy reading (used up to "
-    f"about {uncertainty.MAX_HISTORY_AGE} seconds old). The one with the smaller error on "
-    "held-out recordings at this gap wins. "
-    f"{len(est.unknown_features)} of {len(est.values)} features are unknown: neither could beat "
-    "simply guessing the training average. Note: each lab recording is steady for its 4.9 s, so "
-    "the last reading looks better here than it would on a real machine that changes."
+    "Each reading is estimated one of two ways: by a model that predicts it from the healthy "
+    "sensors, or by reusing the sensor's own last healthy value (up to about "
+    f"{uncertainty.MAX_HISTORY_AGE} seconds old). For each reading, the way with the smaller "
+    "error on held-out recordings, for a gap of this length, is used. "
+    f"{len(est.unknown_features)} of {len(est.values)} readings are unknown because neither "
+    "way beat guessing the training average. Each lab recording is steady for its 4.9 s, so "
+    "the last value looks better here than it would on a real machine that changes."
 )
 
 st.subheader("Key estimated readings")

@@ -282,11 +282,11 @@ as they are.
 |---|---|
 | **Header and provenance caption** | Final results on 36 held-out test recordings (180 seconds), 9 per condition. The design was frozen (commit and date shown) before the test set was opened once. |
 | **In short** | Four headline facts: with all sensors, 35 of 36 recordings right (97% balanced accuracy); 100% of injected failures caught on vibration and speed, and noisy-microphone cases caught at medium noise; with vibration lost it mostly says Cannot determine rather than guess; and the weakest case (horizontal misalignment). |
-| **Does it still assess the machine when a sensor is lost?** | Accuracy for each set of working sensors, against two simpler methods (fill the lost sensor with zeros, or with averages). It openly reports the one case where a simpler method wins. A per-recording table follows. |
-| **Does it know when it does not know?** | How often the candidate set really contained the true condition (aim: 90%), how often it was right with one answer, confidently wrong, or refused, and counts of faults called normal and false alarms. |
-| **Does it notice a broken sensor?** | For each injected failure, how often each sensor was flagged. The first row is the false-alarm rate. Then the microphone cross-check table, including how often a healthy sensor was wrongly excluded (0). |
-| **How good are the estimates of a missing sensor?** | Error of each estimator against simply guessing the average (lower is better), and how many readings are marked unknown. Then the last-reading method by age, with a warning on why it looks too good on lab data. Then how often the true value fell inside the range. |
-| **How fast is it?** | About 124 ms per second of data on average (95% under about 172 ms). Well inside one second, though above the project's own 100 ms target. |
+| **Accuracy with a sensor lost** | Accuracy for each set of working sensors, against two simpler methods (fill the lost sensor with zeros, or with averages). It openly reports the one case where a simpler method wins. A per-recording table follows. |
+| **Candidate sets and refusals** | How often the candidate set really contained the true condition (aim: 90%), how often it was right with one answer, confidently wrong, or refused, and counts of faults called normal and false alarms. |
+| **Detecting a broken sensor** | For each injected failure, how often each sensor was flagged. The first row is the false-alarm rate. Then the microphone cross-check table, including how often a healthy sensor was wrongly excluded (0). |
+| **Estimates of a missing sensor** | Error of each estimator against simply guessing the average (lower is better), and how many readings are marked unknown. Then the last-reading method by age, with a warning on why it looks too good on lab data. Then how often the true value fell inside the range. |
+| **Processing time** | About 124 ms per second of data on average (95% under about 172 ms). Well inside one second, though above the project's own 100 ms target. |
 | **Data and split** | 196 of 1,951 recordings used, 49 per condition, split per condition 26 train / 5 tuning / 9 calibration / 9 test. Whole recordings are assigned before cutting into seconds, so nothing leaks between sets. |
 | **Limitations** | Lab data from one rig; software-injected failures; four conditions only; no bearing faults; a new machine needs new data; speed alone always gives Cannot determine; ranges sometimes fall short of 90%; mild microphone noise usually missed; looping flatters the last-reading estimate; not a safety system. |
 
@@ -303,8 +303,8 @@ This page has no controls. It is the evidence page for judges.
    sensors are working, so evidence is strong."
 3. In the Simulator set **Vibration sensor → Disconnect**. Press **Step**.
    - Vibration panel: ✕ Missing, "no data received".
-   - The tag changes: often to **Cannot determine** with candidates, because vibration carries most
-     of the fault information. Point out: "it refuses to guess instead of being confidently wrong."
+   - The tag changes: often to **Cannot determine** with candidates, because without vibration
+     the other sensors single out few faults (see the Blind Spot Map). Point out: "it refuses to guess instead of being confidently wrong."
    - Amber estimates appear in the estimate section: "shown, never used as evidence."
 4. Set **Vibration** back to **Healthy**. Press **Step** three times: ↻ Recovering 1/3 → 2/3 → 3/3 →
    ✓ OK. Open **Recovery & Trust** to show the comparisons and trust.
