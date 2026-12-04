@@ -164,6 +164,21 @@ def test_restored_sensor_needs_three_clean_windows(eng, windows):
     assert count > 0  # real comparisons were made
 
 
+def test_noisy_microphone_is_shown_degraded_not_recovering(eng, windows):
+    # A sensor excluded for disagreeing with the others has not "returned"; it is degraded.
+    eng.reset()
+    eng.step(_split(windows[0]))
+    statuses = []
+    for w in (1, 2):
+        signals = _split(windows[w])
+        signals["sound"] = inject(signals["sound"], Failure(FailureKind.NOISE, 1.0), RNG)
+        r = eng.step(signals)
+        statuses.append(r.status["sound"])
+        assert "sound" not in r.usable
+        assert any("inconsistent" in x for x in r.reasons["sound"])
+    assert statuses == ["Degraded", "Degraded"]
+
+
 def test_faulty_returned_sensor_does_not_raise_trust(eng, windows):
     eng.reset()
     _replay(eng, windows, 2, {"sound": Failure(FailureKind.DISCONNECT)})
