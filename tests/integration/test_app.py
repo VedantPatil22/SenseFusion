@@ -239,3 +239,51 @@ def test_estimates_have_their_own_full_width_section():
     at = _with_session("views/live_monitor.py", prepare)
     html = " ".join(m.value for m in at.markdown)
     assert "Estimated readings for sensors that are not trusted" in html
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_status_bar_shows_verdict_and_every_sensor_without_scrolling():
+    from sensefusion.failures import Failure, FailureKind
+
+    def prepare(s):
+        s.set_failure("sound", Failure(FailureKind.DISCONNECT))
+        s.advance()
+
+    at = _with_session("views/live_monitor.py", prepare)
+    html = " ".join(m.value for m in at.markdown)
+    assert "sf-statusbar" in html
+    bar = html[html.index("sf-statusbar") :]
+    bar = bar[: bar.index("</div></div>")]
+    assert "Machine" in bar and "Sound" in bar and "Missing" in bar and "Vibration" in bar
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_healthy_sensor_says_checks_passed_not_less_typical():
+    at = _with_session("views/live_monitor.py")
+    html = " ".join(m.value for m in at.markdown)
+    assert "All checks passed" in html
+    assert "less typical" not in html and "unusual" not in html
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_estimate_page_leads_with_key_readings_and_hides_the_rest():
+    from sensefusion.failures import Failure, FailureKind
+
+    def prepare(s):
+        s.set_failure("vibration", Failure(FailureKind.DISCONNECT))
+        s.advance()
+
+    at = _with_session("views/estimate.py", prepare)
+    assert not at.exception
+    assert any("All 54" in e.label for e in at.expander)
+
+
+@needs_models
+def test_proof_page_opens_with_a_plain_summary():
+    if not (config.RESULTS_DIR / "metrics.json").exists():
+        pytest.skip("final evaluation not run yet")
+    at = _page("views/proof.py")
+    assert any("In short" in s.value for s in at.subheader)

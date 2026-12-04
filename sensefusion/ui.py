@@ -28,6 +28,12 @@ FAULT = "#A3362A"
 REFUSE = "#3D3A8C"
 PANEL = "#F7F9FA"
 
+# The few readings shown first for each sensor; the full list is one click away.
+KEY_FEATURES = {
+    "vibration": [f"vibration.{c}.rms" for c in config.MODALITIES["vibration"]],
+    "sound": ["sound.rms", "sound.centroid_hz", "sound.dominant_hz"],
+    "speed": ["speed.rotation_hz"],
+}
 STATUS_ICON = {"OK": "✓", "Degraded": "⚠", "Missing": "✕"}
 SENSOR_NAME = {"vibration": "Vibration", "sound": "Sound", "speed": "Rotation speed"}
 CLASS_NAME = {
@@ -77,6 +83,16 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
 .sf-prov.observed {{ color: var(--observed); border-style: solid; }}
 .sf-prov.inferred {{ color: var(--inferred); border-style: dashed; }}
 .sf-prov.unknown {{ color: var(--unknown); border-style: dotted; }}
+/* Status bar pinned under Streamlit's header while the live section scrolls. */
+[data-testid="stVerticalBlock"] > div:has(> div > div > .sf-statusbar),
+[data-testid="stVerticalBlock"] > div:has(.sf-statusbar) {{ position: sticky; top: 3.6rem;
+  z-index: 50; }}
+.sf-statusbar {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 1.4rem;
+  background: #FFFFFF; border: 1px solid #C9D1D6; border-left: 8px solid var(--accent);
+  padding: 0.45rem 0.9rem; box-shadow: 0 2px 6px rgba(28, 43, 52, 0.08); font-size: 0.98rem; }}
+.sf-statusbar .machine b {{ color: var(--accent); }}
+.sf-statusbar.changed {{ animation: sf-rise var(--dur-m) var(--ease) both; }}
+.sf-statusbar .sf-status {{ font-size: 0.95rem; }}
 .sf-replay {{ font-size: 0.86rem; line-height: 1.35; color: #4A5961; padding: 0.2rem 0.1rem; }}
 .sf-replay .dot {{ display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--inferred); margin-right: 0.45rem; vertical-align: 1px; }}
@@ -154,7 +170,7 @@ def sidebar_notices() -> None:
 # --- models and session -----------------------------------------------------------------------
 
 
-@st.cache_resource(show_spinner="Loading models")
+@st.cache_resource(show_spinner="Loading the trained models (first visit only, a few seconds)")
 def load_artifacts(code_generation: int):
     """Read-only models shared by all viewers, each checked against its manifest hash.
 
@@ -295,6 +311,27 @@ def decision_banner(decision, timing_ms: float | None = None, changed: bool = Fa
         f"<span><b>Next action</b> {esc(decision.next_action)}</span>"
         + (f"<span><b>Processing</b> {timing_ms:.0f} ms</span>" if timing_ms else "")
         + "</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def status_bar(result, changed: bool = False) -> None:
+    """A slim bar pinned under the page header: the verdict and every sensor's state, so a change
+    is visible without scrolling to the panels."""
+    outcome = outcome_label(result.decision.outcome)
+    if outcome.startswith("Cannot"):
+        accent = REFUSE
+    elif "normal" in outcome:
+        accent = NORMAL
+    else:
+        accent = FAULT
+    items = "".join(
+        f'<div class="item">{esc(SENSOR_NAME[m])} {status_html(s)}</div>'
+        for m, s in result.status.items()
+    )
+    st.markdown(
+        f'<div class="sf-statusbar{" changed" if changed else ""}" style="--accent:{accent}">'
+        f'<div class="item machine">Machine: <b>{esc(outcome)}</b></div>{items}</div></div>',
         unsafe_allow_html=True,
     )
 

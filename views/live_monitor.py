@@ -27,11 +27,7 @@ RELIABILITY = {
     "Verify manually": "check by hand before relying on it",
     "Unknown": "unknown",
 }
-KEY_FEATURES = {
-    "vibration": [f"vibration.{c}.rms" for c in config.MODALITIES["vibration"]],
-    "sound": ["sound.rms", "sound.centroid_hz", "sound.dominant_hz"],
-    "speed": ["speed.rotation_hz"],
-}
+KEY_FEATURES = ui.KEY_FEATURES
 
 session = ui.get_session()
 if session is None:
@@ -101,7 +97,7 @@ def _restore_all() -> None:
 names = [f"{r['name']}, {r['speed_hz']:.1f} Hz" for r in session.recordings]
 c1, c2, c3, c4, c5 = st.columns([2.8, 1, 1, 1.9, 1.5], vertical_alignment="bottom")
 c1.selectbox(
-    "Recording (held-out lab data, never used to build the system)",
+    "Recording (never used to build the system)",
     range(len(names)),
     index=session.index,
     format_func=names.__getitem__,
@@ -159,69 +155,71 @@ with st.expander("Words used on this screen"):
         "only."
     )
 
-# --- simulator ------------------------------------------------------------------------------
+# --- simulator (drawn inside the live section, so the status bar above it stays current) ---
 
-with st.container(border=True):
-    st.markdown(
-        '<div class="sf-section">Simulator (you)<span>: decide what goes wrong. SenseFusion is '
-        "not told what you choose.</span></div>",
-        unsafe_allow_html=True,
-    )
-    if session.mystery:
-        st.warning(
-            "A **mystery failure** is active: one sensor is broken, and neither you nor "
-            "SenseFusion has been told which. Watch the panels below. The answer is in the "
-            "Evaluation view at the bottom."
+
+def simulator() -> None:
+    with st.container(border=True):
+        st.markdown(
+            '<div class="sf-section">Simulator (you)<span>: decide what goes wrong. SenseFusion is '
+            "not told what you choose.</span></div>",
+            unsafe_allow_html=True,
         )
-    cols = st.columns(3)
-    for col, m in zip(cols, config.MODALITIES, strict=True):
-        with col:
-            st.session_state.setdefault(f"fail_{m}", "Healthy")
-            st.selectbox(
-                f"{ui.SENSOR_NAME[m]} sensor",
-                list(FAILURES),
-                key=f"fail_{m}",
-                on_change=_apply_failure,
-                args=(m,),
-                disabled=session.mystery is not None,
+        if session.mystery:
+            st.warning(
+                "A **mystery failure** is active: one sensor is broken, and neither you nor "
+                "SenseFusion has been told which. Watch the panels below. The answer is in the "
+                "Evaluation view at the bottom."
             )
-            kind = FAILURES[st.session_state[f"fail_{m}"]]
-            if kind is FailureKind.NOISE:
-                st.slider(
-                    "Noise level (× signal spread)",
-                    0.1,
-                    3.0,
-                    value=1.0,
-                    step=0.1,
-                    key=f"level_{m}",
+        cols = st.columns(3)
+        for col, m in zip(cols, config.MODALITIES, strict=True):
+            with col:
+                st.session_state.setdefault(f"fail_{m}", "Healthy")
+                st.selectbox(
+                    f"{ui.SENSOR_NAME[m]} sensor",
+                    list(FAILURES),
+                    key=f"fail_{m}",
                     on_change=_apply_failure,
                     args=(m,),
+                    disabled=session.mystery is not None,
                 )
-            elif kind is FailureKind.PACKET_LOSS:
-                st.slider(
-                    "Share of packets lost",
-                    0.05,
-                    0.9,
-                    value=0.2,
-                    step=0.05,
-                    key=f"level_{m}",
-                    on_change=_apply_failure,
-                    args=(m,),
-                )
-    b1, b2, _ = st.columns([1.2, 1.2, 3])
-    b1.button(
-        "Mystery failure",
-        on_click=_mystery,
-        width="stretch",
-        help="Break one random sensor in a random way, without saying which",
-    )
-    b2.button("Restore all sensors", on_click=_restore_all, width="stretch")
-    st.caption(
-        "Mystery failures are drawn from failure types SenseFusion was measured to catch "
-        "(disconnect, noise, stuck, packet loss, replayed data). Mild microphone noise is left "
-        "out because it is usually missed; try it yourself with the Sound selector and see "
-        "Proof & Limits."
-    )
+                kind = FAILURES[st.session_state[f"fail_{m}"]]
+                if kind is FailureKind.NOISE:
+                    st.slider(
+                        "Noise level (× signal spread)",
+                        0.1,
+                        3.0,
+                        value=1.0,
+                        step=0.1,
+                        key=f"level_{m}",
+                        on_change=_apply_failure,
+                        args=(m,),
+                    )
+                elif kind is FailureKind.PACKET_LOSS:
+                    st.slider(
+                        "Share of packets lost",
+                        0.05,
+                        0.9,
+                        value=0.2,
+                        step=0.05,
+                        key=f"level_{m}",
+                        on_change=_apply_failure,
+                        args=(m,),
+                    )
+        b1, b2, _ = st.columns([1.2, 1.2, 3])
+        b1.button(
+            "Mystery failure",
+            on_click=_mystery,
+            width="stretch",
+            help="Break one random sensor in a random way, without saying which",
+        )
+        b2.button("Restore all sensors", on_click=_restore_all, width="stretch")
+        st.caption(
+            "Mystery failures are drawn from failure types SenseFusion was measured to catch "
+            "(disconnect, noise, stuck, packet loss, replayed data). Mild microphone noise is left "
+            "out because it is usually missed; try it yourself with the Sound selector and see "
+            "Proof & Limits."
+        )
 
 
 # --- what the system works out (a fragment, so playback reruns only this part) ---------------
@@ -237,11 +235,16 @@ def sensor_panel(m: str, r) -> None:
     else:
         prov = ui.provenance_html("unknown")
     reasons = [hints.reason_text(x) for x in r.reasons[m]]
-    quality = (
-        f"Readings look {hints.quality_words(report.quality)} (quality score {report.quality:.2f})"
-        if report.checks.get("typical") is not None
-        else "Quality score not available"
-    )
+    if status == "OK":
+        # A working sensor: say so plainly; the score stays one hover away.
+        quality = "All checks passed"
+    elif report.checks.get("typical") is not None:
+        quality = (
+            f"Readings look {hints.quality_words(report.quality)} "
+            f"(quality score {report.quality:.2f})"
+        )
+    else:
+        quality = "Quality score not available"
     changed = m in session.changed  # animate only a sensor whose status just changed
     motion = f" changed {ui.pulse_class(status)}" if changed else ""
     st.markdown(
@@ -249,8 +252,8 @@ def sensor_panel(m: str, r) -> None:
         f'<span class="name">{ui.SENSOR_NAME[m]}</span>'
         f"<span>{ui.status_html(status)}{ui.recovery_steps_html(status, changed)}</span>"
         f"</div>{prov}"
-        f'<div class="sf-meta" title="How normal the readings look (1 = typical, 0 = far from '
-        f'normal). Not a probability.">{ui.esc(quality)}'
+        f'<div class="sf-meta" title="Quality score {report.quality:.2f}: how normal the readings '
+        f'look (1 = typical, 0 = far from normal). Not a probability.">{ui.esc(quality)}'
         + (f"<br>Why: {ui.esc('; '.join(reasons))}" if reasons and status != "OK" else "")
         + "</div></div>",
         unsafe_allow_html=True,
@@ -301,6 +304,9 @@ def monitor() -> None:
     if was_playing and not session.playing:
         st.rerun(scope="app")  # auto-paused: refresh the Play button
     r = session.last_result
+
+    ui.status_bar(r, changed=session.verdict_changed)
+    simulator()
 
     text, page = hints.next_step(r, mystery_active=session.mystery is not None)
     g1, g2 = st.columns([5, 1.3], vertical_alignment="center")

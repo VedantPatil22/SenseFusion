@@ -82,6 +82,31 @@ if not any([tuning, unc, health, cons, recon]):
     st.warning("No results yet. Run `python -m sensefusion.evaluate` to produce them.")
     st.stop()
 
+if final:
+    st.subheader("In short")
+    full = final["classification"]["per_combination"]["vibration+sound+speed"]
+    rec = final["recording_level"]["vibration+sound+speed"]
+    rates = final["health"]["rates"]
+    caught = min(
+        rates[m][s]["flagged"] for m in ("vibration", "speed") for s in rates[m] if s != "clean"
+    )
+    mic = final["consistency"]["rates"]["sound_noise_medium_1.0"]["sound_excluded"]
+    no_vib = final["uncertainty"]["fault_sets"]["sound+speed"]
+    cells = final["blind_spot"]["cells"]["vibration+sound+speed"]
+    weakest = min(cells, key=lambda c: cells[c]["singled_out"])
+    st.markdown(
+        f"- With all three sensors it named the right condition for "
+        f"**{round(rec['accuracy'] * rec['recordings'])} of {rec['recordings']} recordings** "
+        f"({full['balanced_accuracy']:.0%} balanced accuracy over seconds).\n"
+        f"- It caught **{caught:.0%}** of every injected failure on the vibration and speed "
+        f"sensors, and {mic:.0%} of noisy-microphone cases at medium noise.\n"
+        f"- When vibration is lost it mostly says *Cannot determine* "
+        f"({no_vib['refused']:.0%} of seconds) rather than guess, and it was confidently wrong "
+        f"in only {no_vib['single_wrong']:.0%}.\n"
+        f"- Its weakest case is **{ui.class_label(weakest)}**, singled out in "
+        f"{cells[weakest]['singled_out']:.0%} of seconds even with all sensors."
+    )
+
 st.header("Does it still assess the machine when a sensor is lost?")
 if tuning:
     st.markdown(

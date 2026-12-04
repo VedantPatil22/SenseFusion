@@ -66,9 +66,12 @@ st.caption(
     "the last reading looks better here than it would on a real machine that changes."
 )
 
-st.subheader("Estimated features")
+st.subheader("Key estimated readings")
 names = features.feature_names((m,))
-st.markdown(ui.inferred_table(est, names), unsafe_allow_html=True)
+st.markdown(ui.inferred_table(est, ui.KEY_FEATURES[m]), unsafe_allow_html=True)
+if len(names) > len(ui.KEY_FEATURES[m]):
+    with st.expander(f"All {len(names)} estimated readings for this sensor"):
+        st.markdown(ui.inferred_table(est, names), unsafe_allow_html=True)
 st.caption(
     "Ranges target 90% coverage per feature, calibrated on held-out recordings; measured "
     "coverage is on Proof & Limits. They are per-feature ranges, not a joint guarantee."
