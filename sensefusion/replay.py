@@ -85,6 +85,9 @@ class ReplaySession:
         self.last_result = None
         self.last_truth: Truth | None = None
         self.mystery: dict | None = None
+        # What changed in the last window, so the page animates only that (one-shot motion).
+        self.changed: set[str] = set()
+        self.verdict_changed = False
         self.history: list[dict] = []
         self.select(0)
 
@@ -205,6 +208,7 @@ class ReplaySession:
             original=original,
         )
         self._log_changes(self.last_result, result)
+        self._track_changes(self.last_result, result)
         self.last_result = result
         self._previous = original
         status = getattr(result, "status", None)
@@ -236,6 +240,14 @@ class ReplaySession:
         )
         self.events.append({"at": stamp, "event": event})
         self.events = self.events[-MAX_EVENTS:]
+
+    def _track_changes(self, before, after) -> None:
+        new = getattr(after, "status", None) or {}
+        old = getattr(before, "status", None) or {}
+        self.changed = {m for m, s in new.items() if old.get(m) != s}
+        old_outcome = getattr(getattr(before, "decision", None), "outcome", None)
+        new_outcome = getattr(getattr(after, "decision", None), "outcome", None)
+        self.verdict_changed = new_outcome is not None and old_outcome != new_outcome
 
     def _log_changes(self, before, after) -> None:
         new = getattr(after, "status", None)

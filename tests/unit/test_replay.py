@@ -215,3 +215,36 @@ def test_event_log_uses_plain_reasons_not_check_names():
     s.advance()
     text = " ".join(e["event"] for e in s.events)
     assert "samples lost" in text and "(complete)" not in text
+
+
+def test_session_records_what_changed_so_only_that_animates():
+    from types import SimpleNamespace
+
+    from sensefusion.types import Decision
+
+    statuses = [
+        {"vibration": "OK", "sound": "OK", "speed": "OK"},
+        {"vibration": "OK", "sound": "Missing", "speed": "OK"},
+        {"vibration": "OK", "sound": "Missing", "speed": "OK"},
+    ]
+    outcomes = ["Likely normal", "Cannot determine", "Cannot determine"]
+
+    class ChangingEngine(FakeEngine):
+        def step(self, window):
+            super().step(window)
+            i = len(self.windows) - 1
+            return SimpleNamespace(
+                status=statuses[min(i, 2)],
+                reasons={m: [] for m in config.MODALITIES},
+                decision=Decision(outcomes[min(i, 2)], (), "", ""),
+                inferred={},
+                observed={},
+            )
+
+    s = replay.ReplaySession(ChangingEngine(), RECORDINGS, load_fn=_load, seed=0)
+    s.advance()
+    assert s.changed == set(config.MODALITIES) and s.verdict_changed  # first window: all new
+    s.advance()
+    assert s.changed == {"sound"} and s.verdict_changed
+    s.advance()
+    assert s.changed == set() and not s.verdict_changed  # nothing new: nothing moves

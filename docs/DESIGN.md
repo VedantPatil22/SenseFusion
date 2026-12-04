@@ -66,6 +66,21 @@ the event log; the Evaluation view (hidden truth, mystery reveal) last.
 - Every page opens with one line saying what it shows; Home has a "Where to go" map of all pages
   and the four machine conditions in plain words.
 
+## Motion
+Our own code, following the published Material Design motion principles: motion only where
+something changed, short and eased (`cubic-bezier(0.2, 0, 0, 1)`, 250 ms small, 500 ms the tag).
+
+| Moment | Motion | Driven by |
+|---|---|---|
+| A sensor's status changes | That panel pulses once (red bad, amber recovering, green OK); status text rises in | `ReplaySession.changed` |
+| The verdict changes | The tag's colour bar sweeps in; outcome and explanation rise in | `ReplaySession.verdict_changed` |
+| A returned sensor is checked | Three segments fill 1/3 → 3/3; the newest one animates | status "Recovering n/3" |
+| Live replay running | A small blinking dot next to the position | `session.playing` |
+| Home | 12-second pipeline story: healthy → sound fails (line breaks, estimate path lights, tag asks to verify) → sound returns | `pipeline_animation.py` (SVG + CSS) |
+
+Nothing animates when nothing changed. With the operating system's "reduce motion" setting, all
+animation is switched off and the Home diagram shows its healthy state as a still image.
+
 ## Empty, loading and error states
 - No failure active on page 3: "All sensors healthy. Break one on Live Monitor."
 - Models not trained yet: a clear message with the command to run, not a traceback.

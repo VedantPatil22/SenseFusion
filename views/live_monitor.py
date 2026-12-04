@@ -241,9 +241,13 @@ def sensor_panel(m: str, r) -> None:
         if report.checks.get("typical") is not None
         else "Quality score not available"
     )
+    changed = m in session.changed  # animate only a sensor whose status just changed
+    motion = f" changed {ui.pulse_class(status)}" if changed else ""
     st.markdown(
-        f'<div class="sf-sensor"><div class="head"><span class="name">{ui.SENSOR_NAME[m]}</span>'
-        f"{ui.status_html(status)}</div>{prov}"
+        f'<div class="sf-sensor{motion}"><div class="head">'
+        f'<span class="name">{ui.SENSOR_NAME[m]}</span>'
+        f"<span>{ui.status_html(status)}{ui.recovery_steps_html(status, changed)}</span>"
+        f"</div>{prov}"
         f'<div class="sf-meta" title="How normal the readings look (1 = typical, 0 = far from '
         f'normal). Not a probability.">{ui.esc(quality)}'
         + (f"<br>Why: {ui.esc('; '.join(reasons))}" if reasons and status != "OK" else "")
@@ -290,12 +294,15 @@ def monitor() -> None:
         "machine, from the sensor signals alone</span></div>",
         unsafe_allow_html=True,
     )
-    state = "playing" if session.playing else "paused"
-    st.caption(
-        f"{session.recording['name']}, {session.position}, {state}. Replay loops the "
-        "recording (each is about 4.9 s long)."
+    live = '<span class="sf-live" aria-hidden="true"></span>' if session.playing else ""
+    state = "live replay" if session.playing else "paused"
+    st.markdown(
+        f'<div class="sf-meta">{live}{ui.esc(session.recording["name"])}, '
+        f"{ui.esc(session.position)}, {state}. Replay loops the recording (each is about "
+        "4.9 s long).</div>",
+        unsafe_allow_html=True,
     )
-    ui.decision_banner(r.decision, r.timing_ms)
+    ui.decision_banner(r.decision, r.timing_ms, changed=session.verdict_changed)
 
     st.markdown(
         '<div class="sf-section">Sensor health<span>: whether each sensor can be trusted right '

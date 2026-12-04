@@ -1,6 +1,9 @@
 """Page 1: Home. A judge should understand the project in 30 seconds."""
 
 import streamlit as st
+import streamlit.components.v1 as components
+
+from sensefusion import pipeline_animation
 
 st.title("SenseFusion")
 st.markdown(
@@ -50,7 +53,10 @@ with right:
     if st.button("Start the demo", type="primary"):
         st.switch_page("views/live_monitor.py")
 
-    st.subheader("How it works")
+st.subheader("How it works")
+st.caption("A 12-second loop: all sensors healthy, the sound sensor fails, then it returns.")
+components.html(pipeline_animation.HTML, height=390)
+with st.expander("Same idea as a still diagram"):
     st.graphviz_chart(
         """
         digraph {
