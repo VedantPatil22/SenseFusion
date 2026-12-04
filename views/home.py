@@ -1,143 +1,173 @@
-"""Page 1: Home. A judge should understand the project in 30 seconds."""
+"""Page 1: Home. A judge should understand the project, and find where to check it, in a minute."""
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 from sensefusion import pipeline_animation
 
+# --- hero ---------------------------------------------------------------------------------------
 st.title("SenseFusion")
-pitch, start = st.columns([4, 1.2], vertical_alignment="center", gap="large")
-pitch.markdown(
-    "#### When a sensor on a machine fails, SenseFusion keeps assessing the machine with the "
-    "sensors that still work, and says plainly what it measured, what it estimated and what "
-    "it cannot know."
+hero, cta = st.columns([4, 1.25], vertical_alignment="center", gap="large")
+hero.markdown(
+    "### When a sensor fails, it keeps judging the machine and says what it can't know.\n"
+    "A monitoring aid for rotating machines. It works out which sensors to trust, estimates "
+    "the readings it has lost, and refuses to guess when the evidence is too thin."
 )
-if start.button("Start the demo", type="primary", width="stretch", key="start_top"):
+if cta.button("Start the demo", type="primary", width="stretch"):
     st.switch_page("views/live_monitor.py")
-start.caption("About two minutes. No setup needed.")
+cta.caption("Takes about two minutes. Nothing to install.")
 
-left, right = st.columns([3, 2], gap="large")
-with left:
-    st.subheader("The problem")
-    st.markdown(
-        "Monitoring systems lose sensors all the time: cables come loose, microphones pick up "
-        "noise, data packets drop. A typical system then either stops with *sensor unavailable* "
-        "or quietly fills the gap with zeros or averages and carries on as if nothing happened. "
-        "Either way, the person who has to act on the alert cannot tell how far to trust it."
-    )
-    st.subheader("Who it is for")
-    st.markdown(
-        "A **maintenance technician** responsible for a rotating machine such as a motor, fan or "
-        "pump, whose question is: *can I trust this alert right now, and what should I do next?*"
-    )
-    st.subheader("What it does")
-    st.markdown(
-        "Every second it checks each sensor and marks it OK, Degraded or Missing, with the "
-        "reason. It then judges the machine using only the sensors it trusts, with a model "
-        "trained for exactly that set of sensors.\n\n"
-        "If a sensor is lost, it estimates that sensor's main readings and shows them with a "
-        "range, marked as estimates. They are never fed into the diagnosis. When the evidence "
-        "could point to more than one fault, it says *Cannot determine* and tells you which "
-        "sensor would settle it. When a sensor comes back, it compares the new readings with its "
-        "earlier estimates for a few seconds before trusting it again.\n\n"
-        "The Blind Spot Map shows which faults each set of sensors can and cannot tell apart."
-    )
-
-with right:
-    st.subheader("Try it in four steps")
-    st.markdown(
-        "1. Open **Live Monitor** and press **Play**. All three sensors are healthy.\n"
-        "2. In the **Simulator** panel, break a sensor, or press **Mystery failure** to break "
-        "one at random. SenseFusion is never told which.\n"
-        "3. Watch it find the faulty sensor, change its assessment and estimate the missing "
-        "readings (amber, dashed, with a range). The guide strip says where to look next.\n"
-        "4. Restore the sensor and watch the recovery check before it is trusted again."
-    )
-    if st.button("Start the demo", type="primary", key="start_steps"):
-        st.switch_page("views/live_monitor.py")
-
-st.subheader("How it works")
-st.caption("A 12-second loop: all sensors healthy, the sound sensor fails, then it returns.")
-components.html(pipeline_animation.HTML, height=390)
+# --- the story in motion -------------------------------------------------------------------
+st.subheader("See it in 12 seconds")
+components.html(pipeline_animation.HTML, height=345)
 with st.expander("Same idea as a still diagram"):
     st.graphviz_chart(
         """
         digraph {
-          rankdir=TB; node [shape=box, style="rounded", fontname="Helvetica", fontsize=11,
+          rankdir=LR; node [shape=box, style="rounded", fontname="Helvetica", fontsize=11,
           color="#8B959C"]; edge [color="#8B959C"];
           rec [label="Recorded lab data\\n(vibration, sound, speed)"];
-          inj [label="Failure you inject in the Simulator\\n(SenseFusion is not told)"];
-          hc [label="Health and consistency checks\\nOK / Degraded / Missing"];
-          clf [label="Model for the healthy sensors\\n(observed data only)", color="#1F5F8B"];
-          dec [label="Assessment, evidence, next action\\nor Cannot determine"];
-          est [label="Estimate of missing readings\\n(inferred, with range)", style="dashed",
+          inj [label="Failure you inject\\n(SenseFusion is not told)"];
+          hc [label="Health and\\nconsistency checks"];
+          clf [label="Model for the\\ntrusted sensors", color="#1F5F8B"];
+          dec [label="Assessment and\\nnext action"];
+          est [label="Estimated readings\\n(inferred, with range)", style="dashed",
                color="#A86B12"];
           rec -> inj -> hc -> clf -> dec; hc -> est; est -> dec [style=dotted,
-          label=" shown, never used\\n as evidence", fontsize=9];
+          label=" shown, never\\n used as evidence", fontsize=9];
         }
         """
     )
 
-st.subheader("Where to go")
-pages = [
-    (
-        "views/live_monitor.py",
-        "Live Monitor",
-        ":material/monitor_heart:",
-        "Start here. Play a recording, break a sensor, and watch the assessment change.",
-    ),
-    (
-        "views/estimate.py",
-        "Inside the Estimate",
-        ":material/query_stats:",
-        "When a sensor is broken: what SenseFusion estimates in its place, and how sure it is.",
-    ),
-    (
-        "views/recovery.py",
-        "Recovery & Trust",
-        ":material/restart_alt:",
-        "When a sensor comes back: the check it must pass before it is trusted again.",
-    ),
-    (
-        "views/blind_spot.py",
-        "Blind Spot Map",
-        ":material/grid_view:",
-        "Which faults each set of working sensors can and cannot tell apart.",
-    ),
-    (
-        "views/proof.py",
-        "Proof & Limits",
-        ":material/fact_check:",
-        "Measured results, comparisons with simpler methods, and what the system cannot do.",
-    ),
-]
-for path, title, icon, purpose in pages:
-    c1, c2 = st.columns([1.3, 4], vertical_alignment="center")
-    c1.page_link(path, label=title, icon=icon)
-    c2.markdown(purpose)
-
-st.subheader("The machine conditions it recognises")
-st.markdown(
-    "The recordings come from a lab test rig: a motor turning a shaft and rotor. "
-    "SenseFusion tells apart four conditions:\n\n"
-    "- **Normal:** nothing wrong.\n"
-    "- **Imbalance:** the rotor's mass is uneven, so the machine shakes once per turn.\n"
-    "- **Horizontal misalignment:** the two shafts are offset sideways.\n"
-    "- **Vertical misalignment:** the two shafts are offset up or down.\n\n"
-    "When the evidence fits more than one of these, it answers **Cannot determine** instead of "
-    "guessing. Healthy sensors and a healthy machine are different things: three working sensors "
-    "can still report a faulty machine."
+# --- try it -------------------------------------------------------------------------------------
+st.subheader("Try it")
+steps = st.columns(4, gap="medium")
+steps[0].markdown("**1. Play**  \nOpen Live Monitor and press Play. All three sensors work.")
+steps[1].markdown(
+    "**2. Break a sensor**  \nUse the Simulator, or press Mystery failure to break one at "
+    "random. SenseFusion is not told which."
+)
+steps[2].markdown(
+    "**3. Watch it adapt**  \nIt finds the faulty sensor, changes its verdict and estimates the "
+    "lost readings, shown in amber."
+)
+steps[3].markdown(
+    "**4. Restore it**  \nThe sensor must agree with the others for three seconds before it "
+    "is trusted again."
 )
 
-st.subheader("Potential value")
-st.markdown(
-    "Helps decide what to inspect and which sensor to repair first, without being misled by a "
-    "broken sensor. This is potential, not proven: the measured results and their limits are on "
-    "**Proof & Limits**."
+# --- problem, user, answer ------------------------------------------------------------------
+st.divider()
+p1, p2, p3 = st.columns(3, gap="large")
+p1.markdown(
+    "#### The problem\n"
+    "Sensors on machines fail all the time: cables come loose, microphones pick up noise, "
+    "packets drop. Most systems then stop, or quietly fill the gap with zeros or averages, and "
+    "the person reading the alert can't tell how far to trust it."
 )
+p2.markdown(
+    "#### Who it is for\n"
+    "A maintenance technician looking after a motor, fan or pump, who needs to know: can I "
+    "trust this alert right now, and what should I do next?"
+)
+p3.markdown(
+    "#### What it does\n"
+    "It checks every sensor each second, judges the machine only with the ones it trusts, "
+    "shows estimates for the rest without counting them as evidence, and says *Cannot "
+    "determine* when the evidence fits more than one fault."
+)
+
+# --- the brief, point by point ------------------------------------------------------------
+st.divider()
+st.subheader("What the challenge asks, and where to see it")
+st.markdown(
+    "Problem statement SNH-AI-04, *AI for Missing-Sensor Intelligence*. Each line names the "
+    "page where you can check it yourself.\n\n"
+    "| The brief asks the system to | Where to see it |\n"
+    "|---|---|\n"
+    "| **Detect missing or degraded** modalities | *Live Monitor*: each sensor panel shows "
+    "✓ OK, ⚠ Degraded or ✕ Missing, with the reason it found |\n"
+    "| **Estimate reliability** of the remaining modalities | *Live Monitor*: quality score "
+    "and failed checks per sensor, plus a cross-check between sensors; *Recovery & Trust*: "
+    "trust scores |\n"
+    "| Generate a **temporary representation** of missing information | *Live Monitor* and "
+    "*Inside the Estimate*: estimated readings with a likely range, removed once the sensor "
+    "is trusted again |\n"
+    "| **Quantify uncertainty** | Likely ranges, the candidate conditions, *Cannot determine*, "
+    "the *Blind Spot Map*, and measured coverage on *Proof & Limits* |\n"
+    "| Keep working without presenting **inference as observation** | The verdict uses only "
+    "trusted sensors; estimates are marked ◐ Inferred, drawn dashed in amber, and never used as "
+    "evidence |\n"
+    "| **Recalibrate** when the sensor returns | *Live Monitor* and *Recovery & Trust*: "
+    "Recovering 1/3 to 3/3, then trust and range updates |\n\n"
+    "| Expected output | Where |\n"
+    "|---|---|\n"
+    "| At least **three modalities** | Vibration (six channels), sound and rotation speed |\n"
+    "| Intentional **sensor failure** | The Simulator panel and Mystery failure on Live Monitor |\n"
+    "| **Adaptive reconstruction** | A model for each set of working sensors; estimates switch "
+    "between the other sensors and the sensor's own last reading as sensors come and go |\n"
+    "| **Uncertainty visualisation** | Likely ranges, candidate conditions and the Blind Spot "
+    "Map heatmap |"
+)
+
+# --- pages and conditions --------------------------------------------------------------------
+st.divider()
+g1, g2 = st.columns([1.1, 1], gap="large")
+with g1:
+    st.subheader("Pages")
+    pages = [
+        (
+            "views/live_monitor.py",
+            "Live Monitor",
+            ":material/monitor_heart:",
+            "Start here: play a recording and break sensors.",
+        ),
+        (
+            "views/estimate.py",
+            "Inside the Estimate",
+            ":material/query_stats:",
+            "What it estimates for a broken sensor, and how sure it is.",
+        ),
+        (
+            "views/recovery.py",
+            "Recovery & Trust",
+            ":material/restart_alt:",
+            "The check a sensor passes before it is trusted again.",
+        ),
+        (
+            "views/blind_spot.py",
+            "Blind Spot Map",
+            ":material/grid_view:",
+            "Which faults each set of sensors can tell apart.",
+        ),
+        (
+            "views/proof.py",
+            "Proof & Limits",
+            ":material/fact_check:",
+            "Measured results and what the system cannot do.",
+        ),
+    ]
+    for path, title, icon, purpose in pages:
+        c1, c2 = st.columns([1.4, 3], vertical_alignment="center")
+        c1.page_link(path, label=title, icon=icon)
+        c2.markdown(purpose)
+with g2:
+    st.subheader("Machine conditions")
+    st.markdown(
+        "The recordings come from a lab test rig: a motor turning a shaft and rotor.\n\n"
+        "- **Normal:** nothing wrong.\n"
+        "- **Imbalance:** the rotor's mass is uneven, so the machine shakes once per turn.\n"
+        "- **Horizontal misalignment:** the two shafts are offset sideways.\n"
+        "- **Vertical misalignment:** the two shafts are offset up or down.\n\n"
+        "Working sensors and a healthy machine are different things: three working sensors can "
+        "still report a faulty machine."
+    )
+
+st.divider()
 st.caption(
-    "Prototype for the SpectoV National Hackathon (SNH '26, problem SNH-AI-04). Built with Python, "
-    "NumPy, SciPy, pandas, scikit-learn (random forests, split-conformal uncertainty) and "
-    "Streamlit. Data: MaFaulDa lab recordings (UFRJ), replayed with failures injected on purpose. "
-    "Not connected to any machine and not a safety system."
+    "Prototype for the SpectoV National Hackathon (SNH '26), AI track. Built with Python, "
+    "scikit-learn (random forests and split-conformal uncertainty) and Streamlit. Data: MaFaulDa "
+    "lab recordings from the Federal University of Rio de Janeiro, replayed with failures "
+    "injected on purpose. Not connected to any machine and not a safety system. Potential value, "
+    "not proven: measured results and limits are on Proof & Limits."
 )

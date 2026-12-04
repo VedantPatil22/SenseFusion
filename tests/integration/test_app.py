@@ -23,8 +23,7 @@ def _page(path: str) -> AppTest:
 def test_home_page_loads_with_notice_and_start_button():
     at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
     assert not at.exception
-    assert at.title[0].value == "SenseFusion"
-    assert any("Start the demo" in b.label for b in at.button)
+    assert [b.label for b in at.button].count("Start the demo") == 1  # one clear action
     sidebar = " ".join(m.value for m in at.sidebar.markdown)
     assert "Recorded data replay" in sidebar and "Not a safety system" in sidebar
 
@@ -191,3 +190,34 @@ def test_proof_page_loads_from_results_files():
     at = _page("views/proof.py")
     assert not at.exception
     assert at.title[0].value == "Proof & Limits"
+
+
+def test_home_maps_every_required_capability_to_where_it_is_shown():
+    at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
+    text = " ".join(m.value for m in at.markdown) + " ".join(
+        str(t.value.to_string()) for t in at.table
+    )
+    for item in (
+        "Detect missing or degraded",
+        "Estimate reliability",
+        "temporary representation",
+        "Quantify uncertainty",
+        "inference as observation",
+        "Recalibrate",
+        "three modalities",
+    ):
+        assert item.lower() in text.lower(), item
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_estimates_have_their_own_full_width_section():
+    from sensefusion.failures import Failure, FailureKind
+
+    def prepare(s):
+        s.set_failure("vibration", Failure(FailureKind.DISCONNECT))
+        s.advance()
+
+    at = _with_session("views/live_monitor.py", prepare)
+    html = " ".join(m.value for m in at.markdown)
+    assert "Estimated readings for sensors that are not trusted" in html

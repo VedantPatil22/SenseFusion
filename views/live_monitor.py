@@ -22,6 +22,11 @@ CHART_TITLE = {
     "sound": "Microphone, first 0.1 s of this second",
     "speed": "Tachometer, one pulse per turn, first 0.1 s",
 }
+RELIABILITY = {
+    "Estimate usable": "usable",
+    "Verify manually": "check by hand before relying on it",
+    "Unknown": "unknown",
+}
 KEY_FEATURES = {
     "vibration": [f"vibration.{c}.rms" for c in config.MODALITIES["vibration"]],
     "sound": ["sound.rms", "sound.centroid_hz", "sound.dominant_hz"],
@@ -257,17 +262,35 @@ def sensor_panel(m: str, r) -> None:
         key=f"chart_{m}",
     )
     if m in r.inferred:
-        est = r.inferred[m]
-        st.markdown(f"**Estimated from {ui.estimate_source(est)}** ({est.label.lower()})")
+        st.caption("Its readings are estimated in the section below.")
+    elif m not in r.usable:
+        st.caption("No estimate: no healthy sensor and no recent reading to estimate it from.")
+
+
+def estimates_section(r) -> None:
+    """Full-width estimates for every sensor that is not trusted right now."""
+    if not r.inferred:
+        return
+    st.markdown(
+        '<div class="sf-section">Estimated readings for sensors that are not trusted<span>: '
+        "shown so you are not left blind, never used to judge the machine</span></div>",
+        unsafe_allow_html=True,
+    )
+    for m, est in r.inferred.items():
+        st.markdown(
+            f'<div class="sf-est-head"><span class="who">{ui.SENSOR_NAME[m]}</span>'
+            f"{ui.provenance_html('inferred' if est.label != 'Unknown' else 'unknown')}"
+            f'<span class="meta">Based on {ui.esc(ui.estimate_source(est))}. '
+            f"Reliability: {ui.esc(RELIABILITY[est.label])}.</span></div>",
+            unsafe_allow_html=True,
+        )
         st.markdown(ui.inferred_table(est, KEY_FEATURES[m]), unsafe_allow_html=True)
         if m == "vibration":
-            with st.expander("All estimated vibration features"):
+            with st.expander("All 54 estimated vibration readings"):
                 st.markdown(
                     ui.inferred_table(est, features.feature_names(("vibration",))),
                     unsafe_allow_html=True,
                 )
-    elif m not in r.usable:
-        st.caption("No estimate: no healthy sensor and no recent reading to estimate it from.")
 
 
 @st.fragment(run_every=session.interval_s if session.playing else None)
@@ -309,15 +332,22 @@ def monitor() -> None:
         with col:
             sensor_panel(m, r)
 
+    estimates_section(r)
+
     left, right = st.columns([1.1, 1], gap="large")
     with left:
-        st.subheader("How the assessment was made")
+        st.subheader("How it decided")
         sug = r.decision.suggested_sensor
         suggested = ui.SENSOR_NAME[sug].lower() if sug else "none"
+        model = (
+            f"built for {ui.combo_label(r.active_model).lower()}"
+            if r.active_model
+            else "none (no usable sensor)"
+        )
         st.markdown(
             f"- **Sensors used as evidence:** "
             f"{', '.join(ui.SENSOR_NAME[m].lower() for m in r.usable) or 'none'}\n"
-            f"- **Active model:** {r.active_model or 'none (no usable sensor)'}\n"
+            f"- **Model in use:** {model}\n"
             f"- **Suggested sensor to restore:** {suggested}"
         )
         if r.probabilities:
@@ -325,7 +355,7 @@ def monitor() -> None:
                 {
                     "Condition": ui.class_label(c),
                     "Model score": round(p, 3),
-                    "In candidate set": "yes" if c in r.decision.candidates else "",
+                    "Candidate": "yes" if c in r.decision.candidates else "",
                 }
                 for c, p in sorted(r.probabilities.items(), key=lambda kv: -kv[1])
             ]
