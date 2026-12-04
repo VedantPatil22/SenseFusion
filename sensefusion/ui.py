@@ -77,8 +77,9 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
 .sf-prov.observed {{ color: var(--observed); border-style: solid; }}
 .sf-prov.inferred {{ color: var(--inferred); border-style: dashed; }}
 .sf-prov.unknown {{ color: var(--unknown); border-style: dotted; }}
-.sf-badge {{ display: block; padding: 0.35rem 0.6rem; margin-bottom: 0.4rem; font-size: 0.92rem;
-  border: 1px solid #C9D1D6; background: #FFFFFF; color: var(--ink); }}
+.sf-replay {{ font-size: 0.86rem; line-height: 1.35; color: #4A5961; padding: 0.2rem 0.1rem; }}
+.sf-replay .dot {{ display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--inferred); margin-right: 0.45rem; vertical-align: 1px; }}
 .sf-guide {{ border-left: 6px solid var(--observed); background: #FFFFFF; padding: 0.6rem 1rem;
   margin: 0.2rem 0 0.6rem 0; font-size: 1.05rem; color: var(--ink); }}
 .sf-section {{ font-size: 1.25rem; font-weight: 600; color: var(--ink); margin: 0.6rem 0 0.1rem 0; }}
@@ -141,11 +142,11 @@ def apply_style() -> None:
 
 
 def sidebar_notices() -> None:
+    # Guide section 4 / CLAUDE.md rule 8: every page says it replays recorded data. "Not a safety
+    # system" is stated in the Home footer and on Proof & Limits (guide section 8).
     st.sidebar.markdown(
-        '<span class="sf-badge">▶ <b>Recorded data replay.</b> Lab recordings (MaFaulDa) with '
-        "sensor failures injected on purpose. No live machine.</span>"
-        '<span class="sf-badge">⚠ <b>Not a safety system.</b> An aid for deciding what to '
-        "inspect; never permission to run a machine.</span>",
+        '<div class="sf-replay"><span class="dot"></span>Replaying lab recordings (MaFaulDa). '
+        "Failures are injected on purpose.</div>",
         unsafe_allow_html=True,
     )
 

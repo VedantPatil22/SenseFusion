@@ -24,8 +24,12 @@ def test_home_page_loads_with_notice_and_start_button():
     at = AppTest.from_file(APP, default_timeout=TIMEOUT).run()
     assert not at.exception
     assert [b.label for b in at.button].count("Start the demo") == 1  # one clear action
+    # Guide section 4 and CLAUDE.md rule 8: the replay notice is on every page (in the sidebar).
     sidebar = " ".join(m.value for m in at.sidebar.markdown)
-    assert "Recorded data replay" in sidebar and "Not a safety system" in sidebar
+    assert "Replaying lab recordings" in sidebar and "injected on purpose" in sidebar
+    assert "safety" not in sidebar.lower()  # stated on Home and Proof & Limits instead
+    page = " ".join(c.value for c in at.caption)
+    assert "not a safety system" in page.lower()
 
 
 @needs_models

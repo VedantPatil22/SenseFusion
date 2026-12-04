@@ -69,7 +69,7 @@ Severity: **High** means it could produce a confidently wrong or disqualifying r
 | S7 | ✅ Fixed (Phase 5) | Replay speed limited to 1×/2×/4×; play pauses itself after 600 windows (~10 min); timers stop when paused | `test_play_auto_pauses_after_the_limit`, `test_speed_is_limited_to_allowed_values` |
 | S8 | ✅ Fixed (Phase 5) | Only read-only models in `st.cache_resource`; each viewer gets their own engine and replay in `st.session_state` | `test_viewers_have_separate_sessions` |
 | S9 | ✅ Fixed (Phase 5) | `.streamlit/config.toml`: usage statistics off, viewers see only the error type (seen working in the browser), XSRF protection on | `.streamlit/config.toml` |
-| S18 | ✅ Fixed (Phase 5) | "Recorded data replay" and "Not a safety system" notices in the sidebar of every page | `test_home_page_loads_with_notice_and_start_button` |
+| S18 | ✅ Fixed (Phase 5, revised 4 Dec) | A one-line replay notice in the sidebar of every page (guide section 4, CLAUDE.md rule 8). "Not a safety system" is stated in the Home footer and the Proof & Limits limitations (guide section 8), no longer repeated on every page | `test_home_page_loads_with_notice_and_start_button` |
 | S26 | ✅ Fixed (Phase 5) | Repeat memory keeps the 64 most recent fingerprints per sensor | `test_repeat_memory_is_bounded` |
 | S14 | ✅ Fixed | Commits use the GitHub noreply email, set for this repository only | `git log` |
 | S16 | ✅ Fixed (Phase 0) | `scripts/check.ps1` always runs the project venv and refuses to run without it | `scripts/check.ps1` |
