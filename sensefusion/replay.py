@@ -259,7 +259,8 @@ class ReplaySession:
             if old.get(m) != s:
                 reasons = after.reasons.get(m, []) if s != "OK" else []
                 why = ", ".join(hints.reason_text(x) for x in reasons)
-                self.log(f"{m}: {old.get(m, 'start')} → {s}" + (f" ({why})" if why else ""))
+                change = f"{old[m]} → {s}" if m in old else s  # first second: just the status
+                self.log(f"{m}: {change}" + (f" ({why})" if why else ""))
         if (
             getattr(before, "decision", None) is None
             or before.decision.outcome != after.decision.outcome

@@ -83,10 +83,23 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
   margin: 0.2rem 0 0.6rem 0; font-size: 1.05rem; color: var(--ink); }}
 .sf-section {{ font-size: 1.25rem; font-weight: 600; color: var(--ink); margin: 0.6rem 0 0.1rem 0; }}
 .sf-section span {{ font-size: 0.95rem; font-weight: 400; color: #4A5961; }}
-.sf-inferred td.val {{ color: var(--inferred); font-style: italic; }}
-.sf-inferred table {{ border-collapse: collapse; width: 100%; font-size: 0.95rem; }}
-.sf-inferred td, .sf-inferred th {{ padding: 0.15rem 0.4rem; border-bottom: 1px dashed #D9CBB3;
-  text-align: left; }}
+.sf-inferred {{ border: 1px dashed var(--inferred); background: #FFFDF8; padding: 0.2rem 0.8rem
+  0.4rem; margin: 0.3rem 0 0.8rem 0; }}
+.sf-inferred table {{ border-collapse: collapse; width: 100%; font-size: 0.97rem; }}
+.sf-inferred th {{ font-weight: 600; color: #4A5961; font-size: 0.9rem; text-align: left;
+  padding: 0.45rem 0.6rem; border-bottom: 1px solid #D9CBB3; }}
+.sf-inferred td {{ padding: 0.4rem 0.6rem; border-bottom: 1px dashed #E6DCC8; text-align: left;
+  vertical-align: middle; }}
+.sf-inferred tr:last-child td {{ border-bottom: none; }}
+.sf-inferred .num {{ text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
+  width: 6.5rem; }}
+.sf-inferred td:last-child {{ white-space: nowrap; color: #4A5961; }}
+.sf-inferred td.val {{ color: var(--inferred); font-style: italic; font-weight: 600; }}
+.sf-inferred td.unknown {{ color: var(--unknown); font-style: normal; }}
+.sf-est-head {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem;
+  margin-top: 0.6rem; }}
+.sf-est-head .who {{ font-size: 1.1rem; font-weight: 600; color: var(--ink); }}
+.sf-est-head .meta {{ color: #4A5961; font-size: 0.95rem; }}
 /* Motion (Material Design motion principles: short, eased, only what changed; own code). */
 :root {{ --ease: cubic-bezier(0.2, 0, 0, 1); --dur-s: 250ms; --dur-m: 500ms; }}
 @keyframes sf-rise {{ from {{ opacity: 0; transform: translateY(6px); }}
@@ -402,24 +415,43 @@ def estimate_source(est: InferredFeatures) -> str:
     return others or "—"
 
 
+def row_numbers(*values: float) -> tuple[str, ...]:
+    """Format numbers that sit in one table row with the same number of decimals: three
+    significant digits judged by the largest value, never fewer than one decimal."""
+    largest = max((abs(v) for v in values if math.isfinite(v)), default=0.0)
+    decimals = 1 if largest == 0 else max(1, 2 - math.floor(math.log10(largest)))
+    return tuple(f"{v:.{decimals}f}" for v in values)
+
+
 def inferred_table(est: InferredFeatures, names: list[str]) -> str:
+    """Estimated readings: label, estimate, likely range (low and high) and what it is based on.
+    Numbers are right-aligned with equal decimals per row so they can be compared at a glance."""
     rows = []
     for n in names:
         v = est.values.get(n, math.nan)
+        lo, hi = est.lower.get(n), est.upper.get(n)
         if n in est.unknown_features or not math.isfinite(v):
-            val, rng, src = "— unknown", "", ""
+            cells = '<td class="num unknown">unknown</td><td class="num"></td><td class="num"></td>'
+            src = "not enough information"
         else:
-            val = f"≈ {v:.3g}"
-            lo, hi = est.lower.get(n), est.upper.get(n)
-            rng = f"{lo:.3g} to {hi:.3g}" if lo is not None else "range unknown"
-            src = "last reading" if est.feature_estimator.get(n) == "history" else "other sensors"
-        rows.append(
-            f"<tr><td>{esc(feature_label(n))}</td><td class='val'>{esc(val)}</td>"
-            f"<td>{esc(rng)}</td><td>{esc(src)}</td></tr>"
-        )
+            if lo is not None and hi is not None:
+                val, low, high = row_numbers(v, lo, hi)
+            else:
+                (val,), low, high = row_numbers(v), "", ""
+            cells = (
+                f'<td class="num val">≈ {esc(val)}</td><td class="num">{esc(low)}</td>'
+                f'<td class="num">{esc(high)}</td>'
+            )
+            src = (
+                "its last reading"
+                if est.feature_estimator.get(n) == "history"
+                else ("other sensors")
+            )
+        rows.append(f"<tr><td>{esc(feature_label(n))}</td>{cells}<td>{esc(src)}</td></tr>")
     return (
-        "<div class='sf-inferred'><table><tr><th>Feature</th><th>Estimate</th>"
-        "<th>Range</th><th>From</th></tr>" + "".join(rows) + "</table></div>"
+        '<div class="sf-inferred"><table><thead><tr><th>Reading</th><th class="num">Estimate</th>'
+        '<th class="num">Likely low</th><th class="num">Likely high</th><th>Based on</th></tr>'
+        "</thead><tbody>" + "".join(rows) + "</tbody></table></div>"
     )
 
 

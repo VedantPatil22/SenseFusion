@@ -50,9 +50,15 @@ session state.
 ## Live Monitor layout (after the first-time-user pass)
 Top to bottom: replay controls; *How to read this screen* (open on the first visit, with the
 glossary); **Simulator (you)** in its own bordered panel with Mystery failure and Restore all; a
-**guide strip** saying what just happened with a link to the right page; **What SenseFusion works
-out**: the decision tag, the three sensor panels (no controls inside), how the assessment was made,
-the event log; the Evaluation view (hidden truth, mystery reveal) last.
+**guide strip** saying what just happened with a link to the right page; **Machine assessment**
+(the decision tag); **Sensor health** (three panels, no controls inside); **Estimated readings**
+for untrusted sensors in a full-width table (estimate, likely low and high right-aligned with equal
+decimals per row, what it is based on); *How it decided*; the event log; the Evaluation view
+(hidden truth, mystery reveal) last.
+
+Home (after review, 4 Dec): one *Start the demo* button in the hero; the 12-second animation right
+below it; four numbered *Try it* steps; problem, user and answer in three short columns; a table
+mapping every capability and expected output in the problem statement to where it is shown.
 
 ## Clarity rules (after user review, 4 Dec)
 - **Machine condition and sensor health are two different questions** and are always titled
