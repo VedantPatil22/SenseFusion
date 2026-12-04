@@ -6,15 +6,14 @@ from sensefusion import pipeline_animation
 
 # --- hero ---------------------------------------------------------------------------------------
 st.title("SenseFusion")
-hero, cta = st.columns([4, 1.25], vertical_alignment="center", gap="large")
-hero.markdown(
+st.markdown(
     "### When a sensor fails, it keeps judging the machine and says what it can't know.\n"
     "A monitoring aid for rotating machines. It works out which sensors to trust, estimates "
     "the readings it has lost, and refuses to guess when the evidence is too thin."
 )
-if cta.button("Start the demo", type="primary", width="stretch"):
+# Under the text and sized to its label, so it is never cut off on a narrow window.
+if st.button("Start the demo", type="primary", width="content"):
     st.switch_page("views/live_monitor.py")
-cta.caption("Takes about two minutes. Nothing to install.")
 
 # --- the story in motion -------------------------------------------------------------------
 st.subheader("See it in 12 seconds")
