@@ -270,7 +270,7 @@ class Engine:
                 s = consistency.score(healthy[m].values, est.values, half)
                 clean = not (math.isfinite(s) and s > self._consistency_threshold(key))
                 if not clean:
-                    reasons[m].append("inconsistent with other sensors while returning")
+                    reasons[m].append("still inconsistent with other sensors")
             progress[m] = self.tracker.observe(m, clean, (m, sources), comparisons if clean else [])
             if progress[m] == recovery.REQUIRED_CLEAN:
                 usable = _ordered((*usable, m))
@@ -299,7 +299,9 @@ class Engine:
         for m in config.MODALITIES:
             if m in usable:
                 statuses[m], display[m] = SensorStatus.OK, "OK"
-            elif self.tracker.is_recovering(m) and m in healthy:
+            elif self.tracker.is_recovering(m) and m in healthy and self.tracker.progress(m) > 0:
+                # Only after a clean, consistent returning window. A sensor excluded for
+                # disagreeing with the others has not returned: it falls through to Degraded.
                 statuses[m] = SensorStatus.DEGRADED
                 display[m] = f"Recovering {self.tracker.progress(m)}/{recovery.REQUIRED_CLEAN}"
             elif reports[m].status is SensorStatus.OK:
