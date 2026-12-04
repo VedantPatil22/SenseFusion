@@ -101,7 +101,7 @@ def _restore_all() -> None:
 names = [f"{r['name']}, {r['speed_hz']:.1f} Hz" for r in session.recordings]
 c1, c2, c3, c4, c5 = st.columns([2.8, 1, 1, 1.9, 1.5], vertical_alignment="bottom")
 c1.selectbox(
-    "Recording (lab data, not used for training)",
+    "Recording (held-out lab data, never used to build the system)",
     range(len(names)),
     index=session.index,
     format_func=names.__getitem__,

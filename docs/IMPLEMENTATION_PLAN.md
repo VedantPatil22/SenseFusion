@@ -161,7 +161,27 @@ Map; a label bug ("rotation rotation speed"); stale "see section 2"; jargon (und
 timestamps; emoji page icons (now Material icons); bold-led bullet list on Home rewritten as prose;
 README now opens with a two-minute "Try it". AI assistance stays disclosed in DISCLOSURE.md.
 
-## Phase 6: evaluation and tests (M2)
+## Phase 6: design freeze and test-set evaluation ✅ (4 Dec)
+Freeze recorded at commit d6b0fd8 (`results/freeze.json`: SHA-256 of the decision code, split file
+and model manifest). The test split opens only inside `freeze.test_unlocked`, which refuses if any
+of those changed, and logs each opening (`results/test_runs.json`). Run once:
+`python -m sensefusion.evaluate --final "Phase 6 final evaluation after design freeze"`.
+
+Final results (36 held-out test recordings, 180 windows; `results/metrics.json`):
+- All three sensors: 97.2% balanced accuracy over windows, 35 of 36 recordings right. Fault sets:
+  86% coverage, 4% confidently wrong, 9% refused, 0 faults called normal, 0 false alarms.
+- Vibration alone or with one other sensor: 92.2%; sound alone 73.3%; speed alone 23.3% (chance).
+- **A simpler method wins once:** with vibration + sound (speed lost), filling speed with its training
+  average scores 97.2% against our dedicated model's 92.2% (about two recordings). Reported on the site.
+- Detection: every failure type on vibration and speed 100%; microphone noise caught by the
+  consistency check at medium/strong 100%, mild 5%; no healthy sensor wrongly excluded.
+- Range coverage 89-96%; reconstruction beats the training average for all 9 estimators.
+- Horizontal misalignment remains the weak spot (singled out 56%, refused 31%, confidently wrong 13%).
+- Processing time: 124 ms mean (p95 172 ms) with all sensors, above the 100 ms target.
+
+Demo now replays the test recordings. Development results stay in their own files.
+
+## Phase 6 (original plan): evaluation and tests (M2)
 1. `python -m sensefusion.evaluate` writes `results/metrics.json` with provenance (S13)
 2. Blind Spot Map data, baselines, coverage, detection rates, timing
 3. Freeze design choices before the first test-set run; disclose any later change

@@ -170,6 +170,20 @@ def test_recovery_page_explains_what_to_do_when_nothing_has_returned():
 
 
 @needs_models
+def test_proof_and_map_show_final_test_results_with_provenance():
+    metrics = config.RESULTS_DIR / "metrics.json"
+    if not metrics.exists():
+        pytest.skip("final evaluation not run yet")
+    at = _page("views/proof.py")
+    text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
+    assert "held-out test recordings" in text and "frozen" in text
+    assert "Fill with averages" in " ".join(f.value.to_string() for f in at.dataframe)
+    at = _page("views/blind_spot.py")
+    text = " ".join(c.value for c in at.caption)
+    assert "test recordings" in text
+
+
+@needs_models
 def test_proof_page_shows_rounded_percentages_not_raw_floats():
     at = _page("views/proof.py")
     assert not at.exception

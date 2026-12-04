@@ -15,7 +15,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from sensefusion import artifacts, config, data, engine, models, replay, train
+from sensefusion import artifacts, config, data, engine, freeze, models, replay, train
 from sensefusion import decision as sensefusion_decision
 from sensefusion.types import InferredFeatures, ObservedFeatures
 
@@ -176,7 +176,8 @@ def load_artifacts(code_generation: int):
 
 def recordings_for_demo() -> list[dict]:
     speeds = data.load_subset().set_index("path")["speed_hz"]
-    recs = replay.demo_recordings(data.load_splits())
+    final_done = freeze.read_freeze() is not None and (config.RESULTS_DIR / "metrics.json").exists()
+    recs = replay.demo_recordings(data.load_splits(), frozen=final_done)
     for i, r in enumerate(sorted(recs, key=lambda r: r["path"].rsplit("/", 1)[-1])):
         r["speed_hz"] = float(speeds[r["path"]])
         r["name"] = f"Recording {i + 1:02d}"

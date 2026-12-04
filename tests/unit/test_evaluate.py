@@ -99,6 +99,6 @@ def test_reconstruction_report_compares_with_training_average():
 
 
 def test_evaluation_refuses_the_test_split():
-    with pytest.raises(PermissionError, match="frozen"):
+    with pytest.raises(PermissionError, match="locked"):
         evaluate.check_split_allowed("test")
     evaluate.check_split_allowed("tuning")  # allowed

@@ -1,0 +1,1001 @@
+{
+  "provenance": {
+    "freeze": {
+      "frozen_at": "2026-12-04T13:30:42+00:00",
+      "git_commit": "d6b0fd8",
+      "design_sha256": "5908a968b931f43d5126bec95ba91274304f22c7315e8a36d6d1b1168fe656cc",
+      "splits_sha256": "883aac96e22a971f7edcf04919d0b973622a92b13067fdf8623444a746832d1b",
+      "models_manifest_sha256": "395c6c8662ef64aa226cdd20830dbcad2fdbfc8a01b54513c89e00cc532ff429"
+    },
+    "evaluated_at": "2026-12-04T13:30:46+00:00",
+    "git_commit_at_evaluation": "d6b0fd8"
+  },
+  "split": "test",
+  "recordings": 36,
+  "windows": 180,
+  "classification": {
+    "split": "test",
+    "recordings": 36,
+    "windows": 180,
+    "chance_balanced_accuracy": 0.25,
+    "per_combination": {
+      "vibration": {
+        "balanced_accuracy": 0.9222222222222223,
+        "macro_f1": 0.9219814241486068,
+        "windows": 180,
+        "confusion": [
+          [
+            45,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            40,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            38,
+            7
+          ],
+          [
+            0,
+            0,
+            2,
+            43
+          ]
+        ]
+      },
+      "sound": {
+        "balanced_accuracy": 0.7333333333333333,
+        "macro_f1": 0.7124675124443858,
+        "windows": 180,
+        "confusion": [
+          [
+            41,
+            4,
+            0,
+            0
+          ],
+          [
+            11,
+            15,
+            9,
+            10
+          ],
+          [
+            3,
+            5,
+            37,
+            0
+          ],
+          [
+            5,
+            0,
+            1,
+            39
+          ]
+        ]
+      },
+      "speed": {
+        "balanced_accuracy": 0.23333333333333334,
+        "macro_f1": 0.23630992199304035,
+        "windows": 180,
+        "confusion": [
+          [
+            10,
+            5,
+            20,
+            10
+          ],
+          [
+            9,
+            16,
+            10,
+            10
+          ],
+          [
+            18,
+            16,
+            5,
+            6
+          ],
+          [
+            19,
+            5,
+            10,
+            11
+          ]
+        ]
+      },
+      "vibration+sound": {
+        "balanced_accuracy": 0.9222222222222223,
+        "macro_f1": 0.9238235294117647,
+        "windows": 180,
+        "confusion": [
+          [
+            45,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            40,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            38,
+            7
+          ],
+          [
+            0,
+            0,
+            2,
+            43
+          ]
+        ]
+      },
+      "vibration+speed": {
+        "balanced_accuracy": 0.9222222222222223,
+        "macro_f1": 0.9227765019051098,
+        "windows": 180,
+        "confusion": [
+          [
+            45,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            40,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            38,
+            7
+          ],
+          [
+            0,
+            0,
+            2,
+            43
+          ]
+        ]
+      },
+      "sound+speed": {
+        "balanced_accuracy": 0.7333333333333333,
+        "macro_f1": 0.713113419973938,
+        "windows": 180,
+        "confusion": [
+          [
+            42,
+            3,
+            0,
+            0
+          ],
+          [
+            11,
+            15,
+            10,
+            9
+          ],
+          [
+            1,
+            8,
+            36,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            39
+          ]
+        ]
+      },
+      "vibration+sound+speed": {
+        "balanced_accuracy": 0.9722222222222222,
+        "macro_f1": 0.971794818909331,
+        "windows": 180,
+        "confusion": [
+          [
+            45,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            40,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            45,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            45
+          ]
+        ]
+      }
+    },
+    "baselines": {
+      "vibration": {
+        "missing": [
+          "sound",
+          "speed"
+        ],
+        "zero_fill": 0.8111111111111111,
+        "mean_fill": 0.9166666666666667,
+        "remaining_sensors_model": 0.9222222222222223
+      },
+      "sound": {
+        "missing": [
+          "vibration",
+          "speed"
+        ],
+        "zero_fill": 0.25,
+        "mean_fill": 0.3111111111111111,
+        "remaining_sensors_model": 0.7333333333333333
+      },
+      "speed": {
+        "missing": [
+          "vibration",
+          "sound"
+        ],
+        "zero_fill": 0.25,
+        "mean_fill": 0.25,
+        "remaining_sensors_model": 0.23333333333333334
+      },
+      "vibration+sound": {
+        "missing": [
+          "speed"
+        ],
+        "zero_fill": 0.9666666666666667,
+        "mean_fill": 0.9722222222222222,
+        "remaining_sensors_model": 0.9222222222222223
+      },
+      "vibration+speed": {
+        "missing": [
+          "sound"
+        ],
+        "zero_fill": 0.8111111111111111,
+        "mean_fill": 0.9111111111111112,
+        "remaining_sensors_model": 0.9222222222222223
+      },
+      "sound+speed": {
+        "missing": [
+          "vibration"
+        ],
+        "zero_fill": 0.25,
+        "mean_fill": 0.3111111111111111,
+        "remaining_sensors_model": 0.7333333333333333
+      }
+    },
+    "speed_only_balanced_accuracy": 0.23333333333333334
+  },
+  "recording_level": {
+    "vibration": {
+      "accuracy": 0.9444,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/2.0mm/39.1168.csv",
+        "imbalance/6g/45.4656.csv"
+      ]
+    },
+    "sound": {
+      "accuracy": 0.7778,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/0.5mm/57.344.csv",
+        "horizontal-misalignment/1.0mm/21.504.csv",
+        "imbalance/10g/21.7088.csv",
+        "imbalance/15g/13.312.csv",
+        "imbalance/15g/53.8624.csv",
+        "imbalance/6g/45.4656.csv",
+        "imbalance/6g/62.0544.csv",
+        "vertical-misalignment/0.51mm/31.5392.csv"
+      ]
+    },
+    "speed": {
+      "accuracy": 0.2222,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/0.5mm/53.248.csv",
+        "horizontal-misalignment/0.5mm/57.344.csv",
+        "horizontal-misalignment/1.0mm/21.504.csv",
+        "horizontal-misalignment/1.0mm/51.2.csv",
+        "horizontal-misalignment/1.5mm/25.8048.csv",
+        "horizontal-misalignment/1.5mm/44.2368.csv",
+        "horizontal-misalignment/2.0mm/34.2016.csv",
+        "horizontal-misalignment/2.0mm/39.1168.csv",
+        "imbalance/10g/21.7088.csv",
+        "imbalance/20g/37.888.csv",
+        "imbalance/25g/35.4304.csv",
+        "imbalance/35g/19.8656.csv",
+        "imbalance/6g/45.4656.csv",
+        "imbalance/6g/62.0544.csv",
+        "normal/18.432.csv",
+        "normal/28.8768.csv",
+        "normal/34.2016.csv",
+        "normal/37.6832.csv",
+        "normal/51.8144.csv",
+        "normal/54.6816.csv",
+        "normal/61.44.csv",
+        "vertical-misalignment/0.51mm/31.5392.csv",
+        "vertical-misalignment/0.51mm/61.6448.csv",
+        "vertical-misalignment/0.63mm/20.0704.csv",
+        "vertical-misalignment/1.27mm/40.7552.csv",
+        "vertical-misalignment/1.40mm/25.8048.csv",
+        "vertical-misalignment/1.40mm/47.7184.csv",
+        "vertical-misalignment/1.90mm/12.0832.csv"
+      ]
+    },
+    "vibration+sound": {
+      "accuracy": 0.9167,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/2.0mm/34.2016.csv",
+        "horizontal-misalignment/2.0mm/39.1168.csv",
+        "imbalance/6g/45.4656.csv"
+      ]
+    },
+    "vibration+speed": {
+      "accuracy": 0.9444,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/2.0mm/39.1168.csv",
+        "imbalance/6g/45.4656.csv"
+      ]
+    },
+    "sound+speed": {
+      "accuracy": 0.8056,
+      "recordings": 36,
+      "wrong_recordings": [
+        "horizontal-misalignment/1.0mm/21.504.csv",
+        "imbalance/10g/21.7088.csv",
+        "imbalance/15g/13.312.csv",
+        "imbalance/15g/53.8624.csv",
+        "imbalance/6g/45.4656.csv",
+        "imbalance/6g/62.0544.csv",
+        "vertical-misalignment/0.51mm/31.5392.csv"
+      ]
+    },
+    "vibration+sound+speed": {
+      "accuracy": 0.9722,
+      "recordings": 36,
+      "wrong_recordings": [
+        "imbalance/6g/45.4656.csv"
+      ]
+    }
+  },
+  "uncertainty": {
+    "split": "test",
+    "recordings": 36,
+    "windows": 180,
+    "level": 0.9,
+    "fault_sets": {
+      "vibration": {
+        "coverage": 0.8833,
+        "single_correct": 0.8833,
+        "single_wrong": 0.0611,
+        "refused": 0.0556,
+        "mean_set_size": 0.989,
+        "missed_faults": 3,
+        "false_alarms": 0
+      },
+      "sound": {
+        "coverage": 0.9278,
+        "single_correct": 0.0778,
+        "single_wrong": 0.0222,
+        "refused": 0.9,
+        "mean_set_size": 2.317,
+        "missed_faults": 0,
+        "false_alarms": 4
+      },
+      "speed": {
+        "coverage": 0.8889,
+        "single_correct": 0.0,
+        "single_wrong": 0.0,
+        "refused": 1.0,
+        "mean_set_size": 3.522,
+        "missed_faults": 0,
+        "false_alarms": 0
+      },
+      "vibration+sound": {
+        "coverage": 0.8778,
+        "single_correct": 0.8778,
+        "single_wrong": 0.0667,
+        "refused": 0.0556,
+        "mean_set_size": 0.989,
+        "missed_faults": 2,
+        "false_alarms": 0
+      },
+      "vibration+speed": {
+        "coverage": 0.8667,
+        "single_correct": 0.8611,
+        "single_wrong": 0.0611,
+        "refused": 0.0778,
+        "mean_set_size": 0.989,
+        "missed_faults": 2,
+        "false_alarms": 0
+      },
+      "sound+speed": {
+        "coverage": 0.9,
+        "single_correct": 0.1056,
+        "single_wrong": 0.0444,
+        "refused": 0.85,
+        "mean_set_size": 2.178,
+        "missed_faults": 5,
+        "false_alarms": 3
+      },
+      "vibration+sound+speed": {
+        "coverage": 0.8611,
+        "single_correct": 0.8611,
+        "single_wrong": 0.0444,
+        "refused": 0.0944,
+        "mean_set_size": 0.939,
+        "missed_faults": 0,
+        "false_alarms": 0
+      }
+    },
+    "ranges": {
+      "vibration<-sound": {
+        "coverage": 0.9265,
+        "worst_feature_coverage": 0.7056,
+        "mean_width_in_train_std": 2.669,
+        "features": 52
+      },
+      "vibration<-speed": {
+        "coverage": 0.9616,
+        "worst_feature_coverage": 0.9056,
+        "mean_width_in_train_std": 4.299,
+        "features": 34
+      },
+      "vibration<-sound+speed": {
+        "coverage": 0.931,
+        "worst_feature_coverage": 0.7056,
+        "mean_width_in_train_std": 2.607,
+        "features": 52
+      },
+      "sound<-vibration": {
+        "coverage": 0.9194,
+        "worst_feature_coverage": 0.8444,
+        "mean_width_in_train_std": 1.981,
+        "features": 8
+      },
+      "sound<-speed": {
+        "coverage": 0.9589,
+        "worst_feature_coverage": 0.9222,
+        "mean_width_in_train_std": 4.716,
+        "features": 5
+      },
+      "sound<-vibration+speed": {
+        "coverage": 0.919,
+        "worst_feature_coverage": 0.8556,
+        "mean_width_in_train_std": 2.023,
+        "features": 7
+      },
+      "speed<-vibration": {
+        "coverage": 0.8944,
+        "worst_feature_coverage": 0.8944,
+        "mean_width_in_train_std": 0.549,
+        "features": 1
+      },
+      "speed<-sound": {
+        "coverage": 0.8889,
+        "worst_feature_coverage": 0.8889,
+        "mean_width_in_train_std": 0.384,
+        "features": 1
+      },
+      "speed<-vibration+sound": {
+        "coverage": 0.8889,
+        "worst_feature_coverage": 0.8889,
+        "mean_width_in_train_std": 0.357,
+        "features": 1
+      }
+    }
+  },
+  "blind_spot": {
+    "split": "test",
+    "level": 0.9,
+    "cells": {
+      "vibration": {
+        "normal": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.8889,
+          "confident_wrong": 0.0222,
+          "refused": 0.0889,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.6444,
+          "confident_wrong": 0.2222,
+          "refused": 0.1333,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "sound": {
+        "normal": {
+          "singled_out": 0.1111,
+          "confident_wrong": 0.0889,
+          "refused": 0.8,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.1556,
+          "confident_wrong": 0.0,
+          "refused": 0.8444,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 0.0444,
+          "confident_wrong": 0.0,
+          "refused": 0.9556,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "speed": {
+        "normal": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "vibration+sound": {
+        "normal": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.8889,
+          "confident_wrong": 0.0222,
+          "refused": 0.0889,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.6444,
+          "confident_wrong": 0.2444,
+          "refused": 0.1111,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 0.9778,
+          "confident_wrong": 0.0,
+          "refused": 0.0222,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "vibration+speed": {
+        "normal": {
+          "singled_out": 0.9778,
+          "confident_wrong": 0.0,
+          "refused": 0.0222,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.8889,
+          "confident_wrong": 0.0,
+          "refused": 0.1111,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.5778,
+          "confident_wrong": 0.2444,
+          "refused": 0.1778,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "sound+speed": {
+        "normal": {
+          "singled_out": 0.2222,
+          "confident_wrong": 0.0667,
+          "refused": 0.7111,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.1556,
+          "confident_wrong": 0.0,
+          "refused": 0.8444,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.0,
+          "confident_wrong": 0.0,
+          "refused": 1.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 0.0444,
+          "confident_wrong": 0.1111,
+          "refused": 0.8444,
+          "recordings": 9,
+          "windows": 45
+        }
+      },
+      "vibration+sound+speed": {
+        "normal": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        },
+        "imbalance": {
+          "singled_out": 0.8889,
+          "confident_wrong": 0.0444,
+          "refused": 0.0667,
+          "recordings": 9,
+          "windows": 45
+        },
+        "horizontal-misalignment": {
+          "singled_out": 0.5556,
+          "confident_wrong": 0.1333,
+          "refused": 0.3111,
+          "recordings": 9,
+          "windows": 45
+        },
+        "vertical-misalignment": {
+          "singled_out": 1.0,
+          "confident_wrong": 0.0,
+          "refused": 0.0,
+          "recordings": 9,
+          "windows": 45
+        }
+      }
+    }
+  },
+  "health": {
+    "split": "test",
+    "recordings": 36,
+    "rates": {
+      "vibration": {
+        "clean": {
+          "flagged": 0.0,
+          "windows": 180
+        },
+        "disconnect": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_mild_0.3": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_medium_1.0": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_strong_3.0": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "stuck": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_5pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_20pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "replay": {
+          "flagged": 1.0,
+          "windows": 144
+        }
+      },
+      "sound": {
+        "clean": {
+          "flagged": 0.0278,
+          "windows": 180
+        },
+        "disconnect": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_mild_0.3": {
+          "flagged": 0.0333,
+          "windows": 180
+        },
+        "noise_medium_1.0": {
+          "flagged": 0.0389,
+          "windows": 180
+        },
+        "noise_strong_3.0": {
+          "flagged": 0.0444,
+          "windows": 180
+        },
+        "stuck": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_5pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_20pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "replay": {
+          "flagged": 1.0,
+          "windows": 144
+        }
+      },
+      "speed": {
+        "clean": {
+          "flagged": 0.0,
+          "windows": 180
+        },
+        "disconnect": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_mild_0.3": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_medium_1.0": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "noise_strong_3.0": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "stuck": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_5pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "packet_loss_20pct": {
+          "flagged": 1.0,
+          "windows": 180
+        },
+        "replay": {
+          "flagged": 1.0,
+          "windows": 144
+        }
+      }
+    },
+    "false_alarm_reasons": {
+      "vibration": {},
+      "sound": {
+        "typical": 5
+      },
+      "speed": {}
+    }
+  },
+  "consistency": {
+    "split": "test",
+    "recordings": 36,
+    "rates": {
+      "clean": {
+        "windows": 180,
+        "sound_excluded": 0.0389,
+        "by_consistency": 0.0111,
+        "any_demoted": 0.0111,
+        "other_sensor_wrongly_demoted": 0.0
+      },
+      "sound_noise_mild_0.3": {
+        "windows": 180,
+        "sound_excluded": 0.05,
+        "by_consistency": 0.0167,
+        "any_demoted": 0.0167,
+        "other_sensor_wrongly_demoted": 0.0
+      },
+      "sound_noise_medium_1.0": {
+        "windows": 180,
+        "sound_excluded": 1.0,
+        "by_consistency": 0.9611,
+        "any_demoted": 0.9611,
+        "other_sensor_wrongly_demoted": 0.0
+      },
+      "sound_noise_strong_3.0": {
+        "windows": 180,
+        "sound_excluded": 1.0,
+        "by_consistency": 0.9556,
+        "any_demoted": 0.9556,
+        "other_sensor_wrongly_demoted": 0.0
+      }
+    }
+  },
+  "reconstruction": {
+    "split": "test",
+    "recordings": 36,
+    "estimators": {
+      "vibration<-sound": {
+        "normalised_mae_estimator": 0.486,
+        "normalised_mae_training_average": 0.7496,
+        "features": 54,
+        "unknown_features": 2
+      },
+      "vibration<-speed": {
+        "normalised_mae_estimator": 0.5955,
+        "normalised_mae_training_average": 0.7789,
+        "features": 54,
+        "unknown_features": 20
+      },
+      "vibration<-sound+speed": {
+        "normalised_mae_estimator": 0.4647,
+        "normalised_mae_training_average": 0.7496,
+        "features": 54,
+        "unknown_features": 2
+      },
+      "sound<-vibration": {
+        "normalised_mae_estimator": 0.3339,
+        "normalised_mae_training_average": 0.6095,
+        "features": 8,
+        "unknown_features": 0
+      },
+      "sound<-speed": {
+        "normalised_mae_estimator": 0.5886,
+        "normalised_mae_training_average": 0.7215,
+        "features": 8,
+        "unknown_features": 3
+      },
+      "sound<-vibration+speed": {
+        "normalised_mae_estimator": 0.3224,
+        "normalised_mae_training_average": 0.6539,
+        "features": 8,
+        "unknown_features": 1
+      },
+      "speed<-vibration": {
+        "normalised_mae_estimator": 0.1057,
+        "normalised_mae_training_average": 0.8789,
+        "features": 1,
+        "unknown_features": 0
+      },
+      "speed<-sound": {
+        "normalised_mae_estimator": 0.1298,
+        "normalised_mae_training_average": 0.8789,
+        "features": 1,
+        "unknown_features": 0
+      },
+      "speed<-vibration+sound": {
+        "normalised_mae_estimator": 0.0731,
+        "normalised_mae_training_average": 0.8789,
+        "features": 1,
+        "unknown_features": 0
+      }
+    }
+  },
+  "history": {
+    "split": "test",
+    "targets": {
+      "vibration": {
+        "best_other_sensors": "sound+speed",
+        "other_sensors_ratio": 0.677,
+        "history_ratio_by_age": {
+          "1": 0.239,
+          "2": 0.208,
+          "3": 0.247,
+          "4": 0.209
+        }
+      },
+      "sound": {
+        "best_other_sensors": "vibration+speed",
+        "other_sensors_ratio": 0.541,
+        "history_ratio_by_age": {
+          "1": 0.146,
+          "2": 0.153,
+          "3": 0.129,
+          "4": 0.22
+        }
+      },
+      "speed": {
+        "best_other_sensors": "vibration+sound",
+        "other_sensors_ratio": 0.083,
+        "history_ratio_by_age": {
+          "1": 0.001,
+          "2": 0.001,
+          "3": 0.001,
+          "4": 0.002
+        }
+      }
+    }
+  },
+  "timing": {
+    "all_sensors": {
+      "mean_ms": 124.3,
+      "p95_ms": 171.9,
+      "windows": 180
+    },
+    "vibration_lost": {
+      "mean_ms": 52.2,
+      "p95_ms": 80.7,
+      "windows": 180
+    }
+  }
+}

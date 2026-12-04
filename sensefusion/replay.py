@@ -35,9 +35,12 @@ MYSTERY_FAILURES = (
 )
 
 
-def demo_recordings(splits: pd.DataFrame) -> list[dict]:
-    """Recordings the demo may replay: ones the classifiers never trained on."""
-    rows = splits[splits["split"].isin(DEMO_SPLITS)]
+def demo_recordings(splits: pd.DataFrame, frozen: bool = False) -> list[dict]:
+    """Recordings the demo may replay. Before the design freeze: tuning and calibration (never
+    trained on). After the freeze and the final test-set run: the held-out test recordings, which
+    were never used to train, tune or calibrate anything."""
+    chosen = ("test",) if frozen else DEMO_SPLITS
+    rows = splits[splits["split"].isin(chosen)]
     return rows.sort_values(["class", "severity", "path"]).to_dict("records")
 
 

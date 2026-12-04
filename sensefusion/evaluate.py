@@ -37,6 +37,7 @@ from sensefusion import (
     data,
     dataset,
     features,
+    freeze,
     health,
     models,
     train,
@@ -50,10 +51,12 @@ _UNLOCKED_SPLITS = {"train", "tuning", "calibration"}
 
 
 def check_split_allowed(split: str) -> None:
+    """The test split is usable only inside `freeze.test_unlocked` (after the design freeze)."""
+    if split == "test" and freeze.is_unlocked():
+        return
     if split not in _UNLOCKED_SPLITS:
         raise PermissionError(
-            f"split {split!r} is locked until the design is frozen (Phase 6); "
-            "evaluate on 'tuning' instead"
+            f"split {split!r} is locked: freeze the design and run `--final` to use it"
         )
 
 
@@ -381,11 +384,13 @@ def blind_spot_takeaways(bsm: dict) -> list[str]:
     return notes
 
 
-def consistency_report(eng, splits: pd.DataFrame, calib) -> dict:
-    """Engine-level check on calibration windows **not** used to build the ranges: false alarms on
-    clean data, and how often a noisy microphone is now excluded (SECURITY_REVIEW S24)."""
+def consistency_report(eng, splits: pd.DataFrame, calib, split: str = "calibration") -> dict:
+    """Engine-level check: false alarms on clean data, and how often a noisy microphone is
+    excluded (SECURITY_REVIEW S24). On calibration, the windows used to build the ranges are
+    skipped; on test, every window counts."""
+    check_split_allowed(split)
     rng = np.random.default_rng(config.RANDOM_SEED)
-    paths = sorted(splits.loc[splits["split"] == "calibration", "path"])
+    paths = sorted(splits.loc[splits["split"] == split, "path"])
     scenarios = {
         "clean": None,
         "sound_noise_mild_0.3": Failure(FailureKind.NOISE, 0.3),
@@ -405,7 +410,7 @@ def consistency_report(eng, splits: pd.DataFrame, calib) -> dict:
     for path in paths:
         wins = data.windows(data.load_recording(config.DATA_DIR / path))
         for w, window in enumerate(wins):
-            if w == calib.window_choice.get(path):
+            if split == "calibration" and w == calib.window_choice.get(path):
                 continue  # used to build the ranges
             base = {
                 m: window[:, [config.COLUMNS.index(c) for c in cols]].copy()
@@ -435,10 +440,130 @@ def consistency_report(eng, splits: pd.DataFrame, calib) -> dict:
         for s, t in tally.items()
     }
     return {
-        "split": "calibration (windows not used for ranges)",
+        "split": split if split != "calibration" else "calibration (windows not used for ranges)",
         "recordings": len(paths),
         "rates": rates,
     }
+
+
+METRICS_FILE = config.RESULTS_DIR / "metrics.json"
+
+
+def recording_level(table, classifiers, split: str) -> dict:
+    """Accuracy per recording (majority vote over its windows), next to window counts (S21)."""
+    check_split_allowed(split)
+    rows = table[table["split"] == split]
+    out = {}
+    for combo, clf in classifiers.items():
+        pred = clf.predict_proba_table(rows).idxmax(axis=1)
+        votes = pd.DataFrame({"path": rows["path"], "true": rows["class"], "pred": pred})
+        per_rec = votes.groupby("path").agg(
+            true=("true", "first"), pred=("pred", lambda s: s.value_counts().idxmax())
+        )
+        out[models.combo_name(combo)] = {
+            "accuracy": round(float((per_rec["true"] == per_rec["pred"]).mean()), 4),
+            "recordings": len(per_rec),
+            "wrong_recordings": sorted(per_rec.index[per_rec["true"] != per_rec["pred"]]),
+        }
+    return out
+
+
+def history_on_split(table, estimators, split: str) -> dict:
+    """Last-reading estimate vs the best other-sensor estimate, measured on one split."""
+    check_split_allowed(split)
+    rows = table[table["split"] == split]
+    train = table[table["split"] == "train"]
+    out = {"split": split, "targets": {}}
+    for m in config.MODALITIES:
+        names = features.feature_names((m,))
+        truth = rows[names].to_numpy(dtype=float)
+        avg = np.abs(truth - train[names].mean().to_numpy()).mean(axis=0)
+        ratios = {}
+        for (target, sources), est in estimators.items():
+            if target == m:
+                err = np.abs(est.predict_table(rows).to_numpy() - truth).mean(axis=0)
+                ratios["+".join(sources)] = float(np.median(err / np.maximum(avg, 1e-12)))
+        best = min(ratios, key=ratios.get)
+        by_age = {}
+        for age in range(1, uncertainty.MAX_HISTORY_AGE + 1):
+            diffs = [
+                np.abs(g[age:] - g[:-age])
+                for _, grp in rows.groupby("path")
+                if len(g := grp.sort_values("window")[names].to_numpy(dtype=float)) > age
+            ]
+            mae = np.concatenate(diffs).mean(axis=0)
+            by_age[str(age)] = round(float(np.median(mae / np.maximum(avg, 1e-12))), 3)
+        out["targets"][m] = {
+            "best_other_sensors": best,
+            "other_sensors_ratio": round(ratios[best], 3),
+            "history_ratio_by_age": by_age,
+        }
+    return out
+
+
+def timing(eng, splits: pd.DataFrame, split: str) -> dict:
+    """Processing time per window through the whole engine, all sensors and vibration lost."""
+    check_split_allowed(split)
+    paths = sorted(splits.loc[splits["split"] == split, "path"])
+    times = {"all_sensors": [], "vibration_lost": []}
+    for path in paths:
+        wins = data.windows(data.load_recording(config.DATA_DIR / path))
+        for case in times:
+            eng.reset()
+            for window in wins:
+                signals = {
+                    m: window[:, [config.COLUMNS.index(c) for c in cols]].copy()
+                    for m, cols in config.MODALITIES.items()
+                }
+                if case == "vibration_lost":
+                    signals["vibration"] = None
+                times[case].append(eng.step(signals).timing_ms)
+    return {
+        case: {
+            "mean_ms": round(float(np.mean(v)), 1),
+            "p95_ms": round(float(np.percentile(v, 95)), 1),
+            "windows": len(v),
+        }
+        for case, v in times.items()
+    }
+
+
+def final_evaluation(reason: str) -> dict:
+    """The one-time evaluation on the locked test split, after the design freeze."""
+    from datetime import UTC, datetime
+
+    from sensefusion import engine
+
+    with freeze.test_unlocked(reason):
+        table = dataset.load_feature_table()
+        splits = data.load_splits()
+        classifiers = models.load_classifiers()
+        estimators = artifacts.load_artifact(train.RECONSTRUCT_FILE)
+        calib = artifacts.load_artifact(train.CALIBRATION_FILE)
+        reference = artifacts.load_artifact(train.HEALTH_FILE)
+        eng = engine.Engine(classifiers, estimators, reference, calib)
+        rows = table[table["split"] == "test"]
+        metrics = {
+            "provenance": {
+                "freeze": freeze.read_freeze(),
+                "evaluated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "git_commit_at_evaluation": freeze.git_commit(),
+            },
+            "split": "test",
+            "recordings": int(rows["path"].nunique()),
+            "windows": len(rows),
+            "classification": evaluate_split(table, classifiers, "test"),
+            "recording_level": recording_level(table, classifiers, "test"),
+            "uncertainty": uncertainty_report(table, classifiers, estimators, calib, "test"),
+            "blind_spot": blind_spot_map(table, classifiers, calib, "test"),
+            "health": health_detection(reference, splits, "test"),
+            "consistency": consistency_report(eng, splits, calib, "test"),
+            "reconstruction": reconstruction_report(estimators, table, "test"),
+            "history": history_on_split(table, estimators, "test"),
+            "timing": timing(eng, splits, "test"),
+        }
+    METRICS_FILE.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    return metrics
 
 
 def main() -> None:
@@ -466,9 +591,31 @@ def main() -> None:
             "history",
         ],
     )
+    parser.add_argument(
+        "--freeze",
+        action="store_true",
+        help="record the design freeze (hashes of decision code, split and models), then stop",
+    )
+    parser.add_argument(
+        "--final",
+        metavar="REASON",
+        help="run the one-time test-set evaluation (needs a matching freeze); writes metrics.json",
+    )
     args = parser.parse_args()
-    check_split_allowed(args.split)
     config.RESULTS_DIR.mkdir(exist_ok=True)
+    if args.freeze:
+        record = freeze.write_freeze()
+        print(f"design frozen at commit {record['git_commit']}: {freeze.FREEZE_FILE.name}")
+        return
+    if args.final:
+        m = final_evaluation(args.final)
+        c = m["classification"]["per_combination"]
+        print(f"test set: {m['recordings']} recordings, {m['windows']} windows")
+        for name, s in c.items():
+            print(f"  {name:24s} balanced accuracy {s['balanced_accuracy']:.3f}")
+        print(f"wrote {METRICS_FILE.name}")
+        return
+    check_split_allowed(args.split)
     table = dataset.load_feature_table()
 
     if "health" in args.what:

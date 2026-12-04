@@ -50,6 +50,22 @@ def session():
     return replay.ReplaySession(FakeEngine(), RECORDINGS, load_fn=_load, seed=0)
 
 
+def test_demo_uses_test_recordings_once_the_design_is_frozen():
+    # After the freeze and the one test-set run, the demo replays the held-out test recordings:
+    # the system never trained, tuned or calibrated on them.
+    import pandas as pd
+
+    splits = pd.DataFrame(
+        {
+            "path": ["a", "b", "c", "d"],
+            "class": ["normal"] * 4,
+            "severity": ["none"] * 4,
+            "split": ["train", "tuning", "calibration", "test"],
+        }
+    )
+    assert [r["path"] for r in replay.demo_recordings(splits, frozen=True)] == ["d"]
+
+
 def test_demo_recordings_exclude_train_and_locked_test_splits():
     import pandas as pd
 

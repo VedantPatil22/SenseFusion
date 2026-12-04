@@ -39,21 +39,44 @@ def estimator(name: str) -> str:
 
 
 st.title("Proof & Limits")
-st.markdown(
-    "Development results, measured on recordings the models were **not trained on** (tuning and "
-    "calibration splits). The final test-set results are added after the design is frozen. "
-    "Weak results are shown as they are.\n\n"
+final = ui.load_result("metrics.json")
+WINDOW_NOTE = (
     "A *window* is one second of a recording (each recording has five). Results are counted per "
-    "window, but windows from the same recording are similar, so the number of recordings is "
+    "window, but windows from the same recording are similar, so results per recording are "
     "given too."
 )
-
-tuning = ui.load_result("tuning_metrics.json")
-unc = ui.load_result("uncertainty_metrics.json")
-health = ui.load_result("health_metrics.json")
-cons = ui.load_result("consistency_metrics.json")
-recon = ui.load_result("reconstruction_metrics.json")
-hist = ui.load_result("history_metrics.json")
+if final:
+    prov = final["provenance"]
+    st.markdown(
+        f"**Final results on {final['recordings']} held-out test recordings** "
+        f"({final['windows']} windows), 9 per condition. The system never trained, tuned or "
+        "calibrated on them. The design was frozen first, and the test set was opened once, "
+        "under that freeze. Weak results are shown as they are.\n\n" + WINDOW_NOTE
+    )
+    st.caption(
+        f"Design frozen at commit {prov['freeze']['git_commit']} on "
+        f"{prov['freeze']['frozen_at'][:10]}; evaluated {prov['evaluated_at'][:10]}. The freeze "
+        "holds SHA-256 hashes of the decision code, the split and the trained models, and the "
+        "test set stays locked if any of them changes (results/freeze.json, results/metrics.json)."
+    )
+    tuning = final["classification"]
+    unc = final["uncertainty"]
+    health = final["health"]
+    cons = final["consistency"]
+    recon = final["reconstruction"]
+    hist = final["history"]
+else:
+    st.markdown(
+        "Development results, measured on recordings the models were **not trained on** "
+        "(tuning and calibration splits). The final test-set results replace them after the "
+        "design is frozen. Weak results are shown as they are.\n\n" + WINDOW_NOTE
+    )
+    tuning = ui.load_result("tuning_metrics.json")
+    unc = ui.load_result("uncertainty_metrics.json")
+    health = ui.load_result("health_metrics.json")
+    cons = ui.load_result("consistency_metrics.json")
+    recon = ui.load_result("reconstruction_metrics.json")
+    hist = ui.load_result("history_metrics.json")
 
 if not any([tuning, unc, health, cons, recon]):
     st.warning("No results yet. Run `python -m sensefusion.evaluate` to produce them.")
@@ -87,11 +110,47 @@ if tuning:
             }
         )
     st.dataframe(pd.DataFrame(rows), hide_index=True)
-    st.caption(
-        f"Speed alone scores {tuning['speed_only_balanced_accuracy']:.0%}, the same as guessing, "
-        "so the lab's speed settings do not give the condition away. Where a simpler method ties "
-        "our model, the table shows the tie."
+    chance = tuning["chance_balanced_accuracy"]
+    # A real win: at least 2 points better and clearly above chance (not two guesses differing).
+    beaten = [
+        (name, b["remaining_sensors_model"], max(b["zero_fill"], b["mean_fill"]))
+        for name, b in tuning["baselines"].items()
+        if max(b["zero_fill"], b["mean_fill"]) >= b["remaining_sensors_model"] + 0.02
+        and max(b["zero_fill"], b["mean_fill"]) > chance + 0.10
+    ]
+    note = (
+        f"Speed alone scores {tuning['speed_only_balanced_accuracy']:.0%}, about the same as "
+        "guessing, so the lab's speed settings do not give the condition away."
     )
+    for name, ours, theirs in beaten:
+        note += (
+            f" **A simpler method wins** with {combo(name).lower()} working: filling the lost "
+            f"sensor scores {theirs:.0%} against our {ours:.0%}. We report it rather than hide it."
+        )
+        if "vibration" in name:
+            note += (
+                f" With only {final['recordings'] if final else tuning['recordings']} recordings "
+                f"the gap of {theirs - ours:.0%} is about two recordings, so it may not hold on "
+                "more data. Vibration carries most of the fault information, which is why "
+                "filling in the other sensor costs little here."
+            )
+    st.markdown(note)
+    if final:
+        st.markdown("**Per recording** (majority vote over its five windows):")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Sensors working": combo(name),
+                        "Recordings right": f"{round(r['accuracy'] * r['recordings'])} of "
+                        f"{r['recordings']}",
+                        "Accuracy": pct(r["accuracy"]),
+                    }
+                    for name, r in final["recording_level"].items()
+                ]
+            ),
+            hide_index=True,
+        )
 
 st.header("Does it know when it does not know?")
 if unc:
@@ -222,6 +281,17 @@ if unc:
             ]
         ),
         hide_index=True,
+    )
+
+if final:
+    st.header("How fast is it?")
+    t = final["timing"]
+    st.markdown(
+        f"Time to process one second of data through every step (checks, models, estimates, "
+        f"decision) on a laptop: **{t['all_sensors']['mean_ms']:.0f} ms** on average with all "
+        f"sensors (95% of seconds under {t['all_sensors']['p95_ms']:.0f} ms), and "
+        f"{t['vibration_lost']['mean_ms']:.0f} ms with vibration lost. That is well inside the "
+        "one second each window covers, though above our own 100 ms target."
     )
 
 st.header("Data and split")

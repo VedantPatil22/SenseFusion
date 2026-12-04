@@ -8,7 +8,8 @@ import streamlit as st
 from sensefusion import config, evaluate, models, ui
 
 st.title("Blind Spot Map")
-bsm = ui.load_result("blind_spot_map.json")
+final = ui.load_result("metrics.json")
+bsm = final["blind_spot"] if final else ui.load_result("blind_spot_map.json")
 if bsm is None:
     st.warning("No map yet. Run `python -m sensefusion.evaluate --what blindspot` to compute it.")
     st.stop()
@@ -24,10 +25,16 @@ st.markdown(
     "wrong*, or *refused* (Cannot determine)."
 )
 st.caption(
-    f"Development data: {bsm['split']} recordings, {min(recs)} per cell "
-    f"({cells[combos[0]][classes[0]]['windows']} seconds). **Limited counts**: one recording "
-    "moves a cell by about 20 points. The final map is computed on the locked test set after the "
-    "design freeze. It shows what this model separated on this data, not a physical limit."
+    (
+        f"Final map on held-out test recordings, {min(recs)} per cell "
+        f"({cells[combos[0]][classes[0]]['windows']} seconds), measured once after the design "
+        "was frozen. **Limited counts**: one recording moves a cell by about 11 points."
+        if bsm["split"] == "test"
+        else f"Development data: {bsm['split']} recordings, {min(recs)} per cell "
+        f"({cells[combos[0]][classes[0]]['windows']} seconds). **Limited counts**: one recording "
+        "moves a cell by about 20 points. The final map comes from the locked test set."
+    )
+    + " It shows what this model separated on this data, not a physical limit."
 )
 
 METRICS = {

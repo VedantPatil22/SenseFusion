@@ -30,6 +30,12 @@ as the SNH '26 rules require. It is updated at each phase.
   are steady, so it is more accurate here than it would be on a real machine (shown on the site).
 - **Mystery failures** are drawn from failure types the system was measured to catch; mild
   microphone noise is excluded (stated on the site).
+- **Design freeze and one test-set run:** the design was frozen at commit d6b0fd8 on 4 December 2026
+  (hashes in `results/freeze.json`); the test set was then opened once (`results/test_runs.json`).
+  No design change was made after seeing test results. Final numbers: `results/metrics.json`.
+- **One weak result reported:** with vibration and sound working, filling the lost speed sensor
+  with its training average scored 97.2% against our dedicated model's 92.2% on the test set.
+- **Demo recordings:** after the final evaluation the demo replays the 36 held-out test recordings.
 - **Sensor failures are simulated.** All failures shown are injected by software into recorded lab data;
   none are real sensor faults.
 

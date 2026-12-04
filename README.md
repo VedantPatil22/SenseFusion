@@ -65,4 +65,18 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] Phase 4: ranges, fault sets, "Cannot determine", consistency check, recovery, engine
 - [x] Phase 5: all six pages (Home, Live Monitor, Inside the Estimate, Recovery & Trust, Blind Spot Map, Proof & Limits)
 - [x] First-time-user pass: Simulator panel, Mystery failure, guide strip, glossary; history estimate
-- [ ] Phases 6-7: test-set evaluation after the design freeze, deployment, handback
+- [x] Phase 6: design frozen at commit d6b0fd8, test set run once (`results/metrics.json`)
+- [ ] Phase 7: deployment (if the dataset licence allows), handback, demo video
+
+## Results on held-out test data
+Measured once on 36 recordings the system never trained, tuned or calibrated on, after the design was
+frozen. Full tables, including the weak results, are on the *Proof & Limits* page.
+
+| | Result |
+|---|---|
+| All three sensors | 97% balanced accuracy; 35 of 36 recordings right; 4% of seconds confidently wrong |
+| Vibration lost | Sound and speed rarely single out the fault, so it mostly answers *Cannot determine* |
+| Speed alone | 23%, about the same as guessing: the lab's speed settings don't give the answer away |
+| Broken sensor detection | 100% for every failure type on vibration and speed; noisy microphone 100% at medium and strong noise, 5% when mild |
+| Weak spot | Horizontal misalignment: singled out in 56% of seconds |
+| One honest loss | With vibration and sound working, filling in the lost speed reading scored 97% against our 92% |
