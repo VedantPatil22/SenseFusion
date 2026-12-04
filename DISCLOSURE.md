@@ -41,6 +41,10 @@ pytest 9.2.0, pytest-cov 7.1.0, ruff 0.17.6. Exact versions of everything: `requ
 ## Fonts and UI
 - Barlow and Barlow Semi Condensed (Jeremy Tribby, SIL Open Font License), loaded from Google Fonts.
 - Plotly (MIT) for charts; Streamlit (Apache 2.0) for the web app.
+- Motion follows the published **Material Design motion principles** (Google): short, eased
+  transitions that move only what changed. No design, CSS or animation code was copied from
+  Material Design or any website; all animations (CSS keyframes, the Home pipeline SVG) are
+  written for this project.
 
 ## Models
 No pretrained models are used. All models (random forests) are trained in this project on the

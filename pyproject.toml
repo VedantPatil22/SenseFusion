@@ -30,4 +30,5 @@ skip_covered = false
 
 [tool.ruff.lint.per-file-ignores]
 "sensefusion/ui.py" = ["E501"]  # embedded stylesheet (long font URL and CSS rules)
+"sensefusion/pipeline_animation.py" = ["E501"]  # embedded SVG (long caption text lines)
 "views/*.py" = ["RUF001"]  # the multiplication sign in "2×" is intended UI text

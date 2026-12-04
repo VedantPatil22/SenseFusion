@@ -64,7 +64,9 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
   font-family: "Barlow Semi Condensed", sans-serif; font-size: 1.02rem; color: var(--ink); }}
 .sf-tag .row b {{ font-weight: 600; }}
 .sf-sensor {{ border: 1px solid #C9D1D6; background: var(--panel); padding: 0.75rem 0.9rem 0.4rem; }}
-.sf-sensor .head {{ display: flex; justify-content: space-between; align-items: baseline; }}
+.sf-sensor .head {{ display: flex; justify-content: space-between; align-items: baseline;
+  gap: 0.6rem; flex-wrap: wrap; }}
+.sf-sensor .head > span:last-child {{ text-align: right; }}
 .sf-sensor .name {{ font-size: 1.2rem; font-weight: 600; color: var(--ink); }}
 .sf-status {{ font-weight: 600; font-size: 1.05rem; }}
 .sf-status.ok {{ color: var(--normal); }} .sf-status.bad {{ color: var(--fault); }}
@@ -85,6 +87,32 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
 .sf-inferred table {{ border-collapse: collapse; width: 100%; font-size: 0.95rem; }}
 .sf-inferred td, .sf-inferred th {{ padding: 0.15rem 0.4rem; border-bottom: 1px dashed #D9CBB3;
   text-align: left; }}
+/* Motion (Material Design motion principles: short, eased, only what changed; own code). */
+:root {{ --ease: cubic-bezier(0.2, 0, 0, 1); --dur-s: 250ms; --dur-m: 500ms; }}
+@keyframes sf-rise {{ from {{ opacity: 0; transform: translateY(6px); }}
+  to {{ opacity: 1; transform: none; }} }}
+@keyframes sf-sweep {{ from {{ transform: scaleY(0); }} to {{ transform: scaleY(1); }} }}
+@keyframes sf-pulse {{ 0% {{ box-shadow: 0 0 0 0 var(--pulse); }}
+  100% {{ box-shadow: 0 0 0 12px transparent; }} }}
+@keyframes sf-fill {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
+@keyframes sf-blink {{ 0%, 100% {{ opacity: 1; }} 50% {{ opacity: 0.25; }} }}
+.sf-tag.changed::after {{ content: ""; position: absolute; left: -14px; top: 0; bottom: 0;
+  width: 14px; background: var(--accent); transform-origin: top;
+  animation: sf-sweep var(--dur-m) var(--ease) both; }}
+.sf-tag.changed .outcome, .sf-tag.changed .candidates, .sf-tag.changed .explain {{
+  animation: sf-rise var(--dur-m) var(--ease) both; }}
+.sf-sensor.changed {{ animation: sf-pulse 900ms var(--ease) 1; }}
+.sf-sensor.changed .sf-status {{ display: inline-block;
+  animation: sf-rise var(--dur-s) var(--ease) both; }}
+.sf-sensor.pulse-ok {{ --pulse: rgba(46, 107, 71, 0.55); }}
+.sf-sensor.pulse-bad {{ --pulse: rgba(163, 54, 42, 0.55); }}
+.sf-sensor.pulse-rec {{ --pulse: rgba(168, 107, 18, 0.55); }}
+.sf-steps {{ display: inline-flex; gap: 3px; margin-left: 0.4rem; vertical-align: middle; }}
+.sf-steps i {{ display: block; width: 22px; height: 7px; background: #D9DEE2; }}
+.sf-steps i.on {{ background: var(--inferred); }}
+.sf-steps i.new {{ transform-origin: left; animation: sf-fill 600ms var(--ease) both; }}
+.sf-live {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--fault); margin-right: 0.35rem; animation: sf-blink 1.6s ease-in-out infinite; }}
 @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important;
   transition: none !important; }} }}
 </style>
@@ -209,7 +237,7 @@ def feature_label(name: str) -> str:
     return f"{SENSOR_NAME.get(modality, modality)}: {last_nice}"
 
 
-def decision_banner(decision, timing_ms: float | None = None) -> None:
+def decision_banner(decision, timing_ms: float | None = None, changed: bool = False) -> None:
     outcome = outcome_label(decision.outcome)
     if outcome.startswith("Cannot"):
         accent = REFUSE
@@ -221,7 +249,8 @@ def decision_banner(decision, timing_ms: float | None = None) -> None:
         accent, sub = FAULT, ""
     why = sensefusion_decision.explain(decision.outcome, decision.candidates)
     st.markdown(
-        f'<div class="sf-tag" style="--accent:{accent}" role="status" aria-live="polite">'
+        f'<div class="sf-tag{" changed" if changed else ""}" style="--accent:{accent}" '
+        'role="status" aria-live="polite">'
         f'<div class="outcome">{esc(outcome)}</div>'
         + (f'<div class="candidates">{esc(sub)}</div>' if sub else "")
         + (f'<div class="explain">{esc(why)}</div>' if why else "")
@@ -242,6 +271,27 @@ def status_html(status: str) -> str:
     else:
         cls, icon = "bad", STATUS_ICON.get(status, "⚠")
     return f'<span class="sf-status {cls}">{icon} {esc(status)}</span>'
+
+
+def pulse_class(status: str) -> str:
+    """Colour of the one-shot pulse when a sensor's status changes."""
+    if status == "OK":
+        return "pulse-ok"
+    return "pulse-rec" if status.startswith("Recovering") else "pulse-bad"
+
+
+def recovery_steps_html(status: str, changed: bool) -> str:
+    """Three segments filling 1/3 -> 3/3 while a returned sensor is checked; the newest animates."""
+    if not status.startswith("Recovering"):
+        return ""
+    done, total = (int(x) for x in status.split()[-1].split("/"))
+    cells = []
+    for i in range(1, total + 1):
+        cls = "on" if i <= done else ""
+        if i == done and changed:
+            cls += " new"
+        cells.append(f'<i class="{cls.strip()}"></i>')
+    return f'<span class="sf-steps" aria-hidden="true">{"".join(cells)}</span>'
 
 
 PROVENANCE_HELP = {
