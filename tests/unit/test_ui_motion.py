@@ -45,3 +45,9 @@ def test_estimate_table_right_aligns_numbers():
     )
     html = ui.inferred_table(est, ["speed.rotation_hz"])
     assert 'class="num' in html and "29.5" in html and "30.5" in html
+
+
+def test_sidebar_shows_the_project_name_above_the_pages():
+    # The sidebar's logo slot was empty space above "Home"; it now carries the name.
+    assert '[data-testid="stLogoSpacer"]::before' in ui.CSS
+    assert 'content: "SenseFusion"' in ui.CSS

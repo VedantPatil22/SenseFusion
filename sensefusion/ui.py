@@ -105,6 +105,10 @@ h1, h2, h3 {{ font-family: "Barlow", "Segoe UI", sans-serif; font-weight: 600; c
 .sf-statusbar .machine b {{ color: var(--accent); }}
 .sf-statusbar.changed {{ animation: sf-rise var(--dur-m) var(--ease) both; }}
 .sf-statusbar .sf-status {{ font-size: 0.95rem; }}
+/* The project name in the sidebar's empty logo slot, above the page list. */
+[data-testid="stLogoSpacer"]::before {{ content: "SenseFusion"; font-family: "Barlow", "Segoe UI",
+  sans-serif; font-weight: 700; font-size: 1.45rem; letter-spacing: -0.01em; color: var(--ink);
+  white-space: nowrap; line-height: 32px; padding-left: 0.15rem; }}
 .sf-replay {{ font-size: 0.86rem; line-height: 1.35; color: #4A5961; padding: 0.2rem 0.1rem; }}
 .sf-replay .dot {{ display: inline-block; width: 7px; height: 7px; border-radius: 50%;
   background: var(--inferred); margin-right: 0.45rem; vertical-align: 1px; }}
