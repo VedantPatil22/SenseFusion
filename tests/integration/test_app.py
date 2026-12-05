@@ -465,3 +465,18 @@ def test_live_monitor_points_to_the_guide_for_words():
     assert "Words used on this screen" not in [e.label for e in at.expander]
     links = [link.proto.label for link in at.get("page_link")]
     assert any("Help & Guide" in label for label in links)
+
+
+@needs_models
+@pytest.mark.usefixtures("require_data")
+def test_live_monitor_contrasts_a_simpler_system_when_a_sensor_is_lost():
+    at = _page("views/live_monitor.py")
+    md = lambda: " ".join(m.value for m in at.markdown)  # noqa: E731
+    assert "A simpler system" not in md()  # nothing to contrast while every sensor works
+    at.selectbox(key="fail_vibration").set_value("Disconnect").run()
+    next(b for b in at.button if b.label == "Step").click().run()
+    assert not at.exception
+    text = md()
+    assert "A simpler system" in text
+    assert "training averages" in text  # it says how the simpler system works
+    assert "held-out" in text and "%" in text  # with the measured comparison, not a claim

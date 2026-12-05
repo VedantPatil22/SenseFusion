@@ -15,7 +15,18 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from sensefusion import artifacts, config, data, engine, freeze, models, replay, train
+from sensefusion import (
+    artifacts,
+    config,
+    data,
+    dataset,
+    engine,
+    freeze,
+    models,
+    naive,
+    replay,
+    train,
+)
 from sensefusion import decision as sensefusion_decision
 from sensefusion.types import InferredFeatures, ObservedFeatures
 from sensefusion.ui_fonts import FONT_FACES
@@ -249,6 +260,12 @@ def models_missing_message() -> None:
     )
     if st.session_state.get("load_error"):
         st.caption(st.session_state["load_error"])
+
+
+@st.cache_resource(show_spinner=False)
+def naive_means(code_generation: int):
+    """Training averages for the "simpler system" comparison (computed once per server)."""
+    return naive.train_means(dataset.load_feature_table())
 
 
 def load_result(name: str) -> dict | None:

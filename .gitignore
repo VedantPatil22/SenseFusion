@@ -19,7 +19,7 @@ __pycache__/
 .pytest_cache/
 
 # Local tool settings (machine-specific permissions)
-.claude/settings.local.json
+.claude/
 
 # Secrets
 .env

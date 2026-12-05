@@ -165,7 +165,8 @@ powershell -ExecutionPolicy Bypass -File scripts\check.ps1   # lint, format, tes
 - [x] Phase 6: design frozen at commit d6b0fd8, test set run once (`results/metrics.json`)
 - [x] Phase 7: hashed lock file, clean-clone rebuild passes every check, self-hosted fonts, demo
       guide, final review (random-action testing, security probes, first-time-judge pass)
-- [ ] Public demo: MaFaulDa states no licence, so hosting the data waits for the maintainers' permission
+- [x] Public demo: https://sensefusion-monitor.streamlit.app (downloads the data from the official
+      server on start; nothing re-published), with a welcome window and a Help & Guide page
 
 ## Results on held-out test data
 Measured once on 36 recordings the system never trained, tuned or calibrated on, after the design was

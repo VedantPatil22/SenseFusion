@@ -264,3 +264,15 @@ def test_session_records_what_changed_so_only_that_animates():
     assert s.changed == {"sound"} and s.verdict_changed
     s.advance()
     assert s.changed == set() and not s.verdict_changed  # nothing new: nothing moves
+
+
+def test_each_visitor_gets_a_different_mystery():
+    # A fixed seed gave every visitor the same first mystery (packet loss on vibration), so it
+    # was not a mystery to anyone who had seen it once. The choice now draws fresh randomness;
+    # injected noise stays seeded and reproducible.
+    firsts = set()
+    for _ in range(30):
+        s = replay.ReplaySession(FakeEngine(), RECORDINGS, load_fn=_load, seed=0)
+        s.mystery_failure()
+        firsts.add((s.mystery["sensor"], s.mystery["kind"]))
+    assert len(firsts) > 3

@@ -79,7 +79,9 @@ class ReplaySession:
         self.engine = engine
         self.recordings = list(recordings)
         self.load_fn = load_fn or _default_load
-        self.rng = np.random.default_rng(seed)
+        self.rng = np.random.default_rng(seed)  # injected noise: seeded, reproducible
+        # The mystery choice uses fresh randomness, or every visitor would get the same sequence.
+        self.mystery_rng = np.random.default_rng()
         self.failures: dict[str, Failure] = {m: Failure() for m in config.MODALITIES}
         self.events: list[dict] = []
         self.playing = False
@@ -139,8 +141,8 @@ class ReplaySession:
         """Break one random sensor in a random way without saying which, so the visitor can see
         whether SenseFusion finds it from the signals alone."""
         self.failures = {m: Failure() for m in config.MODALITIES}
-        sensor = list(config.MODALITIES)[int(self.rng.integers(len(config.MODALITIES)))]
-        kind, failure = MYSTERY_FAILURES[int(self.rng.integers(len(MYSTERY_FAILURES)))]
+        sensor = list(config.MODALITIES)[int(self.mystery_rng.integers(len(config.MODALITIES)))]
+        kind, failure = MYSTERY_FAILURES[int(self.mystery_rng.integers(len(MYSTERY_FAILURES)))]
         self.failures[sensor] = failure
         self.mystery = {"sensor": sensor, "kind": kind}
         self.log(

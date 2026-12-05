@@ -166,6 +166,15 @@ The main answer. Its parts:
 
 Important: the verdict comes **only from sensors marked ✓ OK**. Estimates are never fed into it.
 
+### 5.6b For comparison: a simpler system (appears only while a sensor is not trusted)
+
+Under the verdict, a short paragraph labelled *not used by SenseFusion* says what a simpler system
+would answer. That system fills the lost sensor's readings with training averages and keeps using
+the three-sensor model, so it always names one condition and never flags a sensor. The paragraph
+gives its model score and, from Proof & Limits, how that method and SenseFusion's model each scored
+on the held-out recordings with the same sensors. Sometimes the simpler method scores higher (with
+speed lost, 97% against 92%), and the paragraph says so. It changes nothing in SenseFusion's answer.
+
 ### 5.7 Sensor health (three panels: Vibration, Sound, Rotation speed)
 
 Each panel shows:

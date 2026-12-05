@@ -6,7 +6,7 @@ sensors, never told to the system); the next-step guide; what SenseFusion works 
 
 import streamlit as st
 
-from sensefusion import config, features, hints, replay, ui
+from sensefusion import config, features, hints, models, naive, replay, ui
 from sensefusion.failures import Failure, FailureKind
 
 FAILURES = {
@@ -107,26 +107,36 @@ _sync_selectors()
 # --- replay controls --------------------------------------------------------------------------
 
 names = [f"{r['name']}, {r['speed_hz']:.1f} Hz" for r in session.recordings]
-c1, c2, c3, c4, c5 = st.columns([2.8, 1, 1, 1.9, 1.5], vertical_alignment="bottom")
-c1.selectbox(
+# Each control sized to its content, in a row that wraps on narrow screens instead of clipping.
+controls = st.container(horizontal=True, vertical_alignment="bottom", gap="medium")
+controls.selectbox(
     "Recording (never used to build the system)",
     range(len(names)),
     index=session.index,
     format_func=names.__getitem__,
     key="rec_select",
     on_change=_select,
+    width=320,
 )
-c2.button(
-    "Pause" if session.playing else "Play", on_click=_toggle_play, type="primary", width="stretch"
+controls.button(
+    "Pause" if session.playing else "Play", on_click=_toggle_play, type="primary", width="content"
 )
-c3.button("Step", on_click=_step, width="stretch", help="Play the next second of the recording")
-c4.segmented_control(
-    "Speed", replay.SPEEDS, default=1, format_func=lambda s: f"{s}×", key="speed", on_change=_speed
+controls.button(
+    "Step", on_click=_step, width="content", help="Play the next second of the recording"
 )
-c5.button(
+controls.segmented_control(
+    "Speed",
+    replay.SPEEDS,
+    default=1,
+    format_func=lambda s: f"{s}×",
+    key="speed",
+    on_change=_speed,
+    width="content",
+)
+controls.button(
     "Reset session",
     on_click=_reset,
-    width="stretch",
+    width="content",
     help="Clears trust, adapted ranges, history, failures and the event log",
 )
 
@@ -197,14 +207,15 @@ def simulator() -> None:
                         on_change=_apply_failure,
                         args=(m,),
                     )
-        b1, b2, _ = st.columns([1.2, 1.2, 3])
-        b1.button(
-            "Mystery failure",
-            on_click=_mystery,
-            width="stretch",
-            help="Break one random sensor in a random way, without saying which",
-        )
-        b2.button("Restore all sensors", on_click=_restore_all, width="stretch")
+        # Buttons sized to their labels, in a row that wraps, so they are never cut off.
+        with st.container(horizontal=True):
+            st.button(
+                "Mystery failure",
+                on_click=_mystery,
+                width="content",
+                help="Break one random sensor in a random way, without saying which",
+            )
+            st.button("Restore all sensors", on_click=_restore_all, width="content")
         st.caption(
             "Mystery failures are drawn from failure types SenseFusion was measured to catch "
             "(disconnect, noise, stuck, packet loss, replayed data). Mild microphone noise is left "
@@ -259,6 +270,34 @@ def sensor_panel(m: str, r) -> None:
         st.caption("Its readings are estimated in the section below.")
     elif m not in r.usable:
         st.caption("No estimate: no healthy sensor and no recent reading to estimate it from.")
+
+
+def simpler_system(r) -> None:
+    """For comparison only: what a system that fills the lost sensor with training averages
+    would say. Never used by SenseFusion; the numbers come from results/metrics.json."""
+    full = tuple(config.MODALITIES)
+    observed = {m: dict(o.values) for m, o in r.observed.items()}
+    guess = naive.answer(session.engine.classifiers[full], observed, ui.naive_means(id(full)))
+    final = ui.load_result("metrics.json")
+    measured = ""
+    if final and r.usable:
+        b = final["classification"]["baselines"].get(models.combo_name(r.usable))
+        if b:
+            measured = (
+                f" On {final['classification']['recordings']} held-out test recordings with "
+                f"these sensors, it scored {b['mean_fill']:.0%} balanced accuracy, against "
+                f"{b['remaining_sensors_model']:.0%} for SenseFusion's model (Proof & Limits)."
+            )
+    st.markdown(
+        '<div class="sf-section">For comparison<span>: not used by SenseFusion</span></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        f"**A simpler system** would answer **{ui.class_label(guess.condition)}** (model "
+        f"score {guess.score:.2f}). It fills the lost sensor's readings with training averages, "
+        "keeps using the three-sensor model, and never flags a sensor or declines to answer."
+        + measured
+    )
 
 
 def estimates_section(r) -> None:
@@ -319,6 +358,8 @@ def monitor() -> None:
         unsafe_allow_html=True,
     )
     ui.decision_banner(r.decision, r.timing_ms, changed=session.verdict_changed)
+    if len(r.usable) < len(config.MODALITIES):
+        simpler_system(r)
 
     st.markdown(
         '<div class="sf-section">Sensor health<span>: whether each sensor can be trusted right '
