@@ -73,10 +73,18 @@ def needed() -> bool:
     return not prepare.models_ready()
 
 
-@st.cache_resource
-def _job() -> SetupJob:
-    """One job per server, shared by every visitor."""
-    return SetupJob(STEPS)
+_JOB: SetupJob | None = None
+_JOB_LOCK = threading.Lock()
+
+
+def current_job() -> SetupJob:
+    """The setup job for this server, shared by every visitor. Called only while setup is needed,
+    so a job that already finished is stale (an update reset the models) and is replaced."""
+    global _JOB
+    with _JOB_LOCK:
+        if _JOB is None or _JOB.done:
+            _JOB = SetupJob(STEPS)
+        return _JOB
 
 
 def _recordings_present() -> int:
@@ -85,7 +93,7 @@ def _recordings_present() -> int:
 
 
 def show() -> None:
-    job = _job()
+    job = current_job()
     job.start()
     st.title("SenseFusion is setting up")
     st.markdown(
