@@ -31,3 +31,6 @@ handback/
 
 # Browser-automation logs (screenshots for the handback)
 .playwright-mcp/
+
+# Personal instructions for the AI assistant (kept local)
+CLAUDE.md

@@ -1,7 +1,7 @@
 # Step-by-step implementation plan
 
 Each phase ends with `scripts\check.ps1` (ruff, format, pytest with coverage), a real run, a short
-plain-language explanation, three understanding questions, and a stop for approval (CLAUDE.md).
+plain-language explanation, three understanding questions, and a stop for approval (the participant's working rules).
 Tests are written first (see TESTING.md). Status: ✅ done, 🔄 in progress, ⬜ not started.
 
 ## Phase 0: setup ✅
