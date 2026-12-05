@@ -40,3 +40,10 @@ def test_starting_twice_runs_the_steps_once():
     job.start()
     _wait(job)
     assert calls == [1]
+
+
+def test_setup_is_needed_when_models_fail_their_check(monkeypatch):
+    monkeypatch.setattr(setup_online.prepare, "models_ready", lambda: False)
+    assert setup_online.needed()
+    monkeypatch.setattr(setup_online.prepare, "models_ready", lambda: True)
+    assert not setup_online.needed()

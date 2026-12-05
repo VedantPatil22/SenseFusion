@@ -12,7 +12,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from sensefusion import config, get_data, models, train
+from sensefusion import artifacts, config, get_data, models, train
 
 MODEL_FILES = (
     models.CLASSIFIERS_FILE,
@@ -22,8 +22,10 @@ MODEL_FILES = (
 )
 
 
-def _models_present() -> bool:
-    return all(f.exists() for f in MODEL_FILES)
+def models_ready() -> bool:
+    """Every model file exists and passes its integrity check. A host that resets the committed
+    manifest while keeping its own retrained files fails this, and is retrained instead."""
+    return all(artifacts.verify(f) is None for f in MODEL_FILES)
 
 
 def _run(*args: str) -> None:
@@ -36,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     get_data.fetch()
     print("2/3 Features")
     _run(sys.executable, "-m", "sensefusion.dataset")
-    if _models_present():
+    if models_ready():
         print("3/3 Models: already trained")
     else:
         print("3/3 Models: training (a few minutes)")

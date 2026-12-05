@@ -70,7 +70,7 @@ STEPS: list[Step] = [
 
 
 def needed() -> bool:
-    return not prepare._models_present()
+    return not prepare.models_ready()
 
 
 @st.cache_resource
@@ -89,10 +89,11 @@ def show() -> None:
     job.start()
     st.title("SenseFusion is setting up")
     st.markdown(
-        "This server has just started, so it is preparing the demo once: it downloads the 196 lab "
-        "recordings it uses from the official MaFaulDa server (Federal University of Rio de "
-        "Janeiro) and trains its models. This takes about 20 to 30 minutes, and the site opens "
-        "by itself when it is ready. Later visits open at once."
+        "This server has just started or been updated, so it is preparing the demo: it downloads "
+        "the 196 lab recordings it uses from the official MaFaulDa server (Federal University of "
+        "Rio de Janeiro), unless it already has them, and trains its models. That takes a few "
+        "minutes when the recordings are already here, and about 20 to 30 minutes when they are "
+        "not. The site opens by itself when it is ready."
     )
 
     @st.fragment(run_every=5)

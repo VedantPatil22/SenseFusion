@@ -49,26 +49,32 @@ def save_artifact(obj: Any, path: Path) -> None:
     mpath.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def verify(path: Path) -> str | None:
+    """What is wrong with a saved file, or None if it passes every check. Never loads it."""
+    path = Path(path)
+    mpath = manifest_path(path)
+    if not mpath.exists():
+        return f"no manifest next to {path.name}; refusing to load"
+    manifest = json.loads(mpath.read_text(encoding="utf-8"))
+    entry = manifest.get("files", {}).get(path.name)
+    if not path.exists():
+        return f"{path.name} is missing"
+    if entry is None:
+        return f"{path.name} is not listed in the manifest"
+    if sha256(path) != entry["sha256"]:
+        return f"{path.name}: hash does not match the manifest"
+    if manifest.get("feature_fingerprint") != dataset.code_fingerprint():
+        return "artifacts were built with different feature code; retrain them"
+    return None
+
+
 def load_artifact(path: Path) -> Any:
     """Load only after checking the file against manifest.json.
 
     Stops swapped, corrupted or stale files. Does not stop someone who can rewrite both the binary
     and the manifest; the committed manifest in git is the reference for that.
     """
-    path = Path(path)
-    mpath = manifest_path(path)
-    if not mpath.exists():
-        raise ArtifactIntegrityError(f"no manifest next to {path.name}; refusing to load")
-    manifest = json.loads(mpath.read_text(encoding="utf-8"))
-    entry = manifest.get("files", {}).get(path.name)
-    if entry is None:
-        raise ArtifactIntegrityError(f"{path.name} is not listed in the manifest")
-    if not path.exists():
-        raise ArtifactIntegrityError(f"{path.name} is listed in the manifest but missing")
-    if sha256(path) != entry["sha256"]:
-        raise ArtifactIntegrityError(f"{path.name}: hash does not match the manifest")
-    if manifest.get("feature_fingerprint") != dataset.code_fingerprint():
-        raise ArtifactIntegrityError(
-            "artifacts were built with different feature code; retrain: python -m sensefusion.train"
-        )
+    problem = verify(path)
+    if problem:
+        raise ArtifactIntegrityError(problem)
     return joblib.load(path)

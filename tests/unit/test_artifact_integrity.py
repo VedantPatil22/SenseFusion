@@ -71,3 +71,12 @@ def test_model_binaries_are_ignored_by_git_but_manifest_is_not():
     rules = (config.ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "artifacts/models/*.joblib" in rules
     assert not any(r.strip() in {"artifacts/", "artifacts/models/"} for r in rules)
+
+
+def test_verify_reports_problems_without_loading_the_file(tmp_path):
+    path = tmp_path / "model.joblib"
+    artifacts.save_artifact({"w": 1}, path)
+    assert artifacts.verify(path) is None
+    path.write_bytes(path.read_bytes() + b"x")  # e.g. a server's own retrained file
+    assert "hash does not match" in artifacts.verify(path)
+    assert "missing" in artifacts.verify(tmp_path / "other.joblib")
