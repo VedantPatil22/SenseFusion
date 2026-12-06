@@ -67,6 +67,14 @@ per sensor by the health checks' `typical` test.
 - **Claude Code** (Anthropic, model Claude Opus 5.5), used for planning, code, tests and documentation
   under the participant's direction. The participant reviews each phase.
 - Planning chat with Claude before the build (design document `SENSEFUSION_BUILD_GUIDE.md`).
+- **Demo video narration** is an AI-generated voice (Microsoft neural text-to-speech, voice
+  en-US-AndrewNeural, through the open-source `edge-tts` package). The script was written with
+  Claude Code and describes only what the site showed during the recording. The video is a real
+  screen recording of the site, made with Playwright in Microsoft Edge and edited with ffmpeg; the
+  cursor, action labels, highlights, captions and title cards are added on top and are not part of
+  the site.
+- **Slides** (PowerPoint) were built with Claude Code using the `pptxgenjs` library; all numbers
+  come from `results/` and every app image is a real screenshot.
 
 ## Plugins, skills and helper tools
 - **frontend-design** (Anthropic Claude Code skill), used in Phase 5 for the visual design plan
